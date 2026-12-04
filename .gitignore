@@ -1,1 +1,86 @@
-BackEnd/src/WorkoutTracker.Api/bin/Debug/net10.0/BuildHost-net472/Microsoft.Build.Locator.dll
+
+# ==========================================
+# .NET / C#
+# ==========================================
+
+[Bb]in/
+[Oo]bj/
+[Ll]ogs/
+[Ll]og/
+[Tt]emp/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.pdb
+*.mdb
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# Visual Studio
+.vs/
+.vscode/*
+
+# ==========================================
+# ANGULAR / NODE.JS
+# ==========================================
+
+node_modules/
+dist/
+tmp/
+out-tsc/
+.angular/
+.nx/
+coverage/
+.nyc_output/
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==========================================
+# CONFIGURAÇÕES LOCAIS
+# ==========================================
+
+.env
+.env.*
+!.env.example
+
+appsettings.Development.json
+appsettings.Local.json
+
+# ==========================================
+# IDEs
+# ==========================================
+
+.idea/
+*.iml
+
+# ==========================================
+# SISTEMA OPERACIONAL
+# ==========================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# CERTIFICADOS E SEGREDOS
+# ==========================================
+
+*.pfx
+*.p12
+*.key
+*.pem
+secrets.json
