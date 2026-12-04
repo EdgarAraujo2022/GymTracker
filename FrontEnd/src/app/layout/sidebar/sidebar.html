@@ -1,0 +1,15 @@
+@if (open()) {
+  <button class="backdrop" type="button" aria-label="Fechar menu" (click)="closed.emit()"></button>
+  <aside class="sidebar" id="main-menu" aria-label="Menu principal">
+    <div class="sidebar-header"><span class="brand-mark">WT</span><span>Workout <strong>Tracker</strong></span><button class="close" type="button" (click)="closed.emit()" aria-label="Fechar menu" title="Fechar menu">×</button></div>
+    <nav aria-label="Navegação principal">
+      <p>MENU</p>
+      <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closed.emit()"><span class="nav-symbol" aria-hidden="true">⌂</span>Home</a>
+      <p>CADASTROS</p>
+      <a routerLink="/grupos-treino" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closed.emit()"><span class="nav-symbol" aria-hidden="true">▤</span>Cadastro de Grupo de Treino</a>
+      <a routerLink="/grupos-musculares" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closed.emit()"><span class="nav-symbol" aria-hidden="true">◫</span>Cadastro de Grupos Musculares</a>
+      <a routerLink="/exercicios" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closed.emit()"><span class="nav-symbol" aria-hidden="true">◇</span>Cadastro de Exercícios</a>
+    </nav>
+    <button class="logout" type="button" (click)="logout()"><span class="nav-symbol" aria-hidden="true">↪</span>Sair</button>
+  </aside>
+}

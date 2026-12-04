@@ -1,0 +1,41 @@
+@baseUrl = http://localhost:5225
+@token = token-do-usuario
+@id = 1
+@muscleGroupId = 1
+
+### Criar
+POST {{baseUrl}}/api/exercises
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "muscleGroupId": {{muscleGroupId}}, "name": "Supino", "description": "Exercício de peito" }
+
+### Listar ativos
+GET {{baseUrl}}/api/exercises
+Authorization: Bearer {{token}}
+
+### Listar também inativos
+GET {{baseUrl}}/api/exercises?includeInactive=true
+Authorization: Bearer {{token}}
+
+### Consultar
+GET {{baseUrl}}/api/exercises/{{id}}
+Authorization: Bearer {{token}}
+
+### Alterar
+PUT {{baseUrl}}/api/exercises/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "muscleGroupId": {{muscleGroupId}}, "name": "Supino inclinado", "description": null }
+
+### Inativar ou reativar
+PUT {{baseUrl}}/api/exercises/{{id}}/active
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": false }
+
+### Consultar exercício inexistente
+GET {{baseUrl}}/api/exercises/2147483647
+Authorization: Bearer {{token}}

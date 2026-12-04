@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:5225
+@token = token-do-usuario
+@id = 1
+
+### Criar
+POST {{baseUrl}}/api/muscle-groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Peito", "description": "Grupo muscular peitoral" }
+
+### Listar ativos
+GET {{baseUrl}}/api/muscle-groups
+Authorization: Bearer {{token}}
+
+### Listar também inativos
+GET {{baseUrl}}/api/muscle-groups?includeInactive=true
+Authorization: Bearer {{token}}
+
+### Consultar
+GET {{baseUrl}}/api/muscle-groups/{{id}}
+Authorization: Bearer {{token}}
+
+### Alterar
+PUT {{baseUrl}}/api/muscle-groups/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Peitoral", "description": null }
+
+### Inativar ou reativar
+PUT {{baseUrl}}/api/muscle-groups/{{id}}/active
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": false }
+
+### Consultar grupo inexistente
+GET {{baseUrl}}/api/muscle-groups/2147483647
+Authorization: Bearer {{token}}

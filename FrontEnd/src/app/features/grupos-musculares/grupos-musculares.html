@@ -1,0 +1,92 @@
+<main class="muscle-groups-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h2>Grupos Musculares</h2>
+      <p class="description">Organize os grupos musculares usados na classificação dos exercícios.</p>
+    </div>
+    @if (!formVisible()) {
+      <button class="primary-button" type="button" [disabled]="data.loading() || !!data.error() || busy()" (click)="addGroup()"><span aria-hidden="true">＋</span> Novo grupo muscular</button>
+    }
+    @if (data.loading()) { <p role="status">Carregando grupos musculares...</p> }
+    @if (busy()) { <p role="status">Salvando alterações...</p> }
+    @if (data.error(); as error) { <p class="feedback error" role="alert">{{ error }} <button type="button" (click)="data.reload()">Tentar novamente</button></p> }
+  </header>
+
+  @if (feedback(); as notice) {
+    <p class="feedback" [class.error]="notice.type === 'error'" [class.success]="notice.type === 'success'" role="status" aria-live="polite">{{ notice.message }}</p>
+  }
+
+  @if (formVisible() && editingId() === null) {
+    <ng-container [ngTemplateOutlet]="groupForm" />
+  }
+
+  <section class="groups-section" aria-labelledby="groups-title">
+    <div class="section-heading"><h3 id="groups-title">Seus grupos musculares</h3><span>{{ data.userGroups().length }} {{ data.userGroups().length === 1 ? 'grupo' : 'grupos' }}</span></div>
+    @if (data.loading() || data.error()) {
+    } @else if (data.userGroups().length) {
+      <div class="group-list">
+        @for (group of data.userGroups(); track group.id) {
+          <div class="group-entry">
+            <article class="group-card" [class.inactive]="!group.active">
+              <img class="group-image" [src]="group.photo || defaultImage" [alt]="'Imagem de ' + group.name">
+              <div class="card-content">
+                <div class="card-heading">
+                  <h4>{{ group.name }}</h4>
+                  <span class="status-badge" [class.status-inactive]="!group.active"><span class="status-dot" aria-hidden="true"></span>{{ group.active ? 'Ativo' : 'Inativo' }}</span>
+                </div>
+                <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar grupo muscular" title="Editar grupo muscular" (click)="editGroup(group)"><span aria-hidden="true">✎</span><span>Editar</span></button>
+              </div>
+            </article>
+            @if (formVisible() && editingId() === group.id) {
+              <ng-container [ngTemplateOutlet]="groupForm" />
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state"><span class="empty-mark" aria-hidden="true">WT</span><h4>Nenhum grupo muscular cadastrado</h4><p>Adicione um grupo para organizar seus exercícios.</p>@if (!formVisible()) { <button class="text-button" type="button" (click)="addGroup()">Adicionar grupo muscular</button> }</div>
+    }
+  </section>
+
+  <ng-template #groupForm>
+    <section class="group-form-section" [class.inline-edit]="editingId() !== null" aria-labelledby="form-title">
+      <div class="section-heading"><h3 id="form-title">{{ editingId() === null ? 'Novo grupo muscular' : 'Editar grupo muscular' }}</h3><span>Campos com * são obrigatórios</span></div>
+      <form [formGroup]="form" (ngSubmit)="saveGroup()" novalidate>
+        <fieldset [disabled]="busy()">
+        <div class="form-fields">
+          <div class="field">
+            <label for="muscle-group-name">Nome *</label>
+            <input id="muscle-group-name" type="text" formControlName="name" maxlength="100" autocomplete="off" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" aria-describedby="name-help name-error">
+            <span class="field-help" id="name-help">Até 100 caracteres</span>
+            @if (form.controls.name.touched && form.controls.name.hasError('required')) { <span class="field-error" id="name-error">Informe o nome do grupo muscular.</span> }
+            @else if (form.controls.name.touched && form.controls.name.hasError('pattern')) { <span class="field-error" id="name-error">O nome não pode conter apenas espaços.</span> }
+            @else if (form.controls.name.touched && form.controls.name.hasError('maxlength')) { <span class="field-error" id="name-error">O nome deve ter no máximo 100 caracteres.</span> }
+          </div>
+          <div class="field">
+            <label for="muscle-group-description">Descrição</label>
+            <textarea id="muscle-group-description" formControlName="description" maxlength="500" rows="3" aria-describedby="description-help description-error"></textarea>
+            <span class="field-help" id="description-help">Opcional, até 500 caracteres</span>
+            @if (form.controls.description.touched && form.controls.description.hasError('maxlength')) { <span class="field-error" id="description-error">A descrição deve ter no máximo 500 caracteres.</span> }
+          </div>
+        </div>
+
+        <div class="photo-editor">
+          <div class="photo-preview"><img [src]="defaultImage" alt="Imagem padrão do grupo muscular"></div>
+          <div class="photo-controls">
+            <span class="field-label">Imagem</span>
+            <span class="field-help">Seleção de imagem temporariamente indisponível. A imagem padrão será usada.</span>
+            <button type="button" class="file-button" disabled>Selecionar imagem</button>
+          </div>
+        </div>
+
+        @if (editingId() !== null) {
+          <label class="status-control"><input type="checkbox" formControlName="active"><span>Grupo muscular ativo</span></label>
+        }
+
+        <div class="form-actions"><button class="primary-button" type="submit" [disabled]="busy() || data.loading() || !!data.error()">Salvar grupo</button><button class="text-button" type="button" [disabled]="busy()" (click)="cancelForm()">Cancelar</button></div>
+        </fieldset>
+      </form>
+    </section>
+  </ng-template>
+</main>

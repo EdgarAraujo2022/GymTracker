@@ -1,0 +1,11 @@
+.group-list { grid-template-columns: 1fr; }
+.form-fields { margin-top: 16px; }
+.field select { width: 100%; min-height: 45px; padding: 10px 12px; border: 1px solid #ccd7d2; border-radius: 4px; background: #fff; color: #1b2b29; font: 14px 'DM Sans', sans-serif; }
+.description-field { grid-column: 1 / -1; }
+.composition-item { padding: 16px 0; border-bottom: 1px solid #dce5de; }
+.composition-item p { margin-top: 8px; color: #61736e; font-size: 13px; overflow-wrap: anywhere; }
+.composition > h4 { margin-top: 24px; }
+.text-button { display: inline-flex; text-decoration: none; }
+button:disabled, fieldset:disabled { opacity: .65; }
+select:focus-visible, a:focus-visible { outline: 2px solid #056d5e; outline-offset: 2px; }
+@media (max-width: 600px) { .form-actions { flex-wrap: wrap; } .group-form-section.inline-edit { margin-left: 0; } }

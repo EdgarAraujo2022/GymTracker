@@ -1,0 +1,72 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { HomeDataService } from './home-data.service';
+
+function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+@Component({
+  selector: 'app-home',
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  templateUrl: './home.html',
+  styleUrl: './home.scss',
+})
+export class Home {
+  readonly data = inject(HomeDataService);
+  readonly groupSelectionOpen = signal(false);
+  readonly groupSelection = new FormControl<number | null>(null, Validators.required);
+  readonly groupForm = new FormGroup({ groupId: this.groupSelection });
+  readonly availableGroups = computed(() => this.data.groups().filter(group => group.id !== this.data.currentGroup()?.id));
+  readonly month = signal(new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+  readonly selectedDate = signal<string | null>(null);
+  readonly weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  readonly monthLabel = computed(() => new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(this.month()).replace(/^./, letter => letter.toLocaleUpperCase('pt-BR')));
+  readonly calendarDays = computed(() => {
+    const month = this.month();
+    const year = month.getFullYear();
+    const monthIndex = month.getMonth();
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const activityDates = new Set(this.data.activities().map(activity => activity.completedAt.slice(0, 10)));
+    const today = new Date().toISOString().slice(0, 10);
+    return [
+      ...Array.from({ length: month.getDay() }, () => null),
+      ...Array.from({ length: daysInMonth }, (_, index) => {
+        const date = new Date(year, monthIndex, index + 1);
+        const key = dateKey(date);
+        return { day: index + 1, key, today: key === today, hasActivity: activityDates.has(key), label: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(date) };
+      }),
+    ];
+  });
+  readonly selectedActivities = computed(() => this.data.activities().filter(activity => activity.completedAt.slice(0, 10) === this.selectedDate()));
+
+  constructor() { this.data.loadMonth(this.month()); }
+
+  toggleGroupSelection(): void {
+    this.groupSelection.reset();
+    this.groupSelectionOpen.update(open => !open);
+  }
+
+  cancelGroupSelection(): void {
+    this.groupSelectionOpen.set(false);
+    this.groupSelection.reset();
+  }
+
+  applyGroupSelection(): void {
+    const groupId = this.groupSelection.value;
+    if (groupId === null || this.data.busy() || this.data.loading() || this.data.groupsLoading() || this.data.groupsError()) {
+      this.groupSelection.markAsTouched();
+      return;
+    }
+    this.data.selectGroup(groupId, () => this.cancelGroupSelection());
+  }
+
+  changeMonth(offset: number): void {
+    const month = this.month();
+    this.month.set(new Date(month.getFullYear(), month.getMonth() + offset, 1));
+    this.data.loadMonth(this.month());
+    this.selectedDate.set(null);
+  }
+}

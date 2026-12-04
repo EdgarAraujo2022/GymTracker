@@ -1,0 +1,65 @@
+<main class="login-page">
+  <div class="page-header" aria-hidden="true"><span>WORKOUT TRACKER</span><span>ÁREA DE ACESSO</span></div>
+  <section class="login-panel register-panel" aria-labelledby="register-title">
+    <div class="login-content">
+      <a class="brand" routerLink="/entrar" aria-label="Workout Tracker, início">
+        <span class="brand-mark" aria-hidden="true">WT</span>
+        <span class="brand-name"><strong>WORKOUT</strong><br>TRACKER</span>
+      </a>
+      <div class="heading">
+        <span class="eyebrow">COMECE POR AQUI</span>
+        <h1 id="register-title">Criar conta</h1>
+        <p>Cadastre seus dados para começar.</p>
+      </div>
+
+      @if (success()) {
+        <div class="success-message" role="status">
+          <strong>Cadastro realizado.</strong>
+          <p>Seu e-mail está pendente de confirmação. Confirme o endereço antes de entrar.</p>
+            @if (isDevelopment) { <p>A mensagem de confirmação foi registrada na caixa de saída de desenvolvimento. <a href="/api/dev/emails" target="_blank" rel="noreferrer">Abrir mensagem</a></p> }
+        </div>
+        <p class="signup"><a routerLink="/entrar">Voltar para o login</a></p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="field">
+            <label for="name">Nome</label>
+            <input id="name" type="text" formControlName="name" autocomplete="name" placeholder="Seu nome" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" [attr.aria-describedby]="form.controls.name.touched && form.controls.name.invalid ? 'name-error' : null">
+            @if (form.controls.name.touched && form.controls.name.invalid) { <p class="field-error" id="name-error">Informe seu nome.</p> }
+          </div>
+          <div class="field">
+            <label for="register-email">E-mail</label>
+            <input id="register-email" type="email" formControlName="email" autocomplete="email" placeholder="seu@email.com" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'register-email-error' : null">
+            @if (form.controls.email.touched && form.controls.email.hasError('required')) { <p class="field-error" id="register-email-error">Informe seu e-mail.</p> }
+            @else if (form.controls.email.touched && form.controls.email.invalid) { <p class="field-error" id="register-email-error">Informe um e-mail válido.</p> }
+          </div>
+          <div class="field">
+            <label for="register-password">Senha</label>
+            <input id="register-password" type="password" formControlName="password" autocomplete="new-password" placeholder="Sua senha" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" [attr.aria-describedby]="form.controls.password.touched && form.controls.password.invalid ? 'register-password-error' : null">
+            @if (form.controls.password.touched && form.controls.password.invalid) { <p class="field-error" id="register-password-error">Informe sua senha.</p> }
+          </div>
+          <div class="field">
+            <label for="confirmation">Confirmar senha</label>
+            <input id="confirmation" type="password" formControlName="confirmation" autocomplete="new-password" placeholder="Repita sua senha" [attr.aria-invalid]="form.controls.confirmation.touched && (form.controls.confirmation.invalid || form.hasError('passwordsMismatch'))" [attr.aria-describedby]="form.controls.confirmation.touched && (form.controls.confirmation.invalid || form.hasError('passwordsMismatch')) ? 'confirmation-error' : null">
+            @if (form.controls.confirmation.touched && form.controls.confirmation.hasError('required')) { <p class="field-error" id="confirmation-error">Confirme sua senha.</p> }
+            @else if (form.controls.confirmation.touched && form.hasError('passwordsMismatch')) { <p class="field-error" id="confirmation-error">As senhas não coincidem.</p> }
+          </div>
+          <div class="terms-field">
+            <div class="legal-links">
+              <a href="/legal/termos-de-uso.md" target="_blank" rel="noreferrer">Termos de Uso @if (policy()) {  }</a>
+              <a href="/legal/politica-de-privacidade.md" target="_blank" rel="noreferrer">Política de Privacidade @if (policy()) { }</a>
+            </div>
+            <label class="terms"><input type="checkbox" formControlName="terms" [attr.aria-invalid]="form.controls.terms.touched && form.controls.terms.invalid" [attr.aria-describedby]="form.controls.terms.touched && form.controls.terms.invalid ? 'terms-error' : null"><span>Aceito os termos e a política de privacidade.</span></label>
+            @if (form.controls.terms.touched && form.controls.terms.invalid) { <p class="field-error" id="terms-error">É necessário aceitar os termos e a política de privacidade.</p> }
+            @if (policyError()) { <p class="login-error" role="alert">Não foi possível carregar as versões legais. O cadastro está indisponível.</p> }
+            <!-- @if (isDevelopment) { <p class="terms-note">As versões atuais são minutas de desenvolvimento.</p> } -->
+          </div>
+          @if (error() === 'email-taken') { <p class="login-error" role="alert">Este e-mail já está cadastrado.</p> }
+          @if (error() === 'unexpected') { <p class="login-error" role="alert">Não foi possível concluir o cadastro. Tente novamente.</p> }
+          <button class="submit" type="submit" [disabled]="loading() || !policy()">{{ loading() ? 'Criando conta...' : 'Criar conta' }} <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="signup">Já tem uma conta? <a routerLink="/entrar">Entrar</a></p>
+      }
+    </div>
+  </section>
+  <footer class="page-footer">WORKOUT TRACKER <span>© 2026</span></footer>
+</main>

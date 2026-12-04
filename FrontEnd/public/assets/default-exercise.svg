@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-labelledby="title">
+  <title id="title">Ilustração padrão de halteres</title>
+  <rect width="320" height="240" fill="#eef1ef"/>
+  <g fill="none" stroke="#9aa8a0" stroke-linecap="round" stroke-linejoin="round" stroke-width="12">
+    <path d="M94 120h132"/>
+    <path d="M80 91v58M63 101v38M240 91v58M257 101v38"/>
+    <path d="M91 102v36M229 102v36"/>
+  </g>
+  <circle cx="160" cy="187" r="4" fill="#c1cbc5"/>
+</svg>

@@ -1,0 +1,79 @@
+<main class="groups-page workouts-page">
+  <a class="text-button" routerLink="/grupos-treino">← Grupos de Treino</a>
+  <header class="page-heading"><div><p class="eyebrow">ORGANIZAÇÃO DA ROTINA</p><h2>Treinos · {{ group()?.name }}</h2><p class="description">Monte sua rotina com exercícios do seu catálogo.</p></div>
+    @if (group()?.active && !formVisible()) { <button class="primary-button" type="button" [disabled]="busy() || data.loading() || !!data.error() || catalog.loading() || !!catalog.error()" (click)="newWorkout()">＋ Novo treino</button> }
+  </header>
+  @if (data.loading() || groups.loading() || catalog.loading()) { <p role="status">Carregando treinos e exercícios...</p> }
+  @if (busy()) { <p role="status">Salvando alterações...</p> }
+  @if (data.error() || groups.error() || catalog.error(); as error) { <p class="feedback error" role="alert">{{ error }} <button type="button" (click)="reload()">Tentar novamente</button></p> }
+  @if (feedback(); as notice) { <p class="feedback" [class.error]="notice.type === 'error'" [class.success]="notice.type === 'success'" role="status">{{ notice.message }}</p> }
+  @if (!groups.loading() && !groups.error() && !group()) { <p role="alert">Grupo não encontrado ou não pertence à sua conta.</p> }
+  @if (group(); as currentGroup) {
+    @if (!currentGroup.active) { <p role="status">Grupo inativo: não permite cadastrar novos treinos ou iniciar execuções.</p> }
+    @if (formVisible() && editingId() === null) { <ng-container [ngTemplateOutlet]="workoutForm" /> }
+    <section class="groups-section" aria-label="Treinos do grupo">
+      <div class="section-heading"><h3>Seus treinos</h3><span>{{ workouts().length }} cadastrados, incluindo inativos</span></div>
+      @if (!data.loading() && !data.error()) {
+        <div class="group-list">
+          @for (workout of workouts(); track workout.id) {
+            <div class="group-entry">
+              <article class="group-card" [class.inactive]="!workout.isActive">
+                <div class="card-heading"><h4>{{ workout.order }}. {{ workout.name }}</h4><span class="status-badge" [class.status-inactive]="!workout.isActive">{{ workout.isActive ? 'Ativo' : 'Inativo' }}</span></div>
+                <p class="group-description">{{ workout.description }}</p><p class="group-description">{{ workout.exercises.length }} exercícios</p>
+                <div class="card-actions">
+                  <a class="text-button" [routerLink]="['/treinos', workout.id]">Detalhes / execução</a>
+                  <button class="text-button" type="button" [disabled]="busy()" (click)="edit(workout)">Editar</button>
+                  <button class="text-button" type="button" [disabled]="busy()" (click)="compose(workout)">Montar treino</button>
+                  <button class="text-button status-action" type="button" [disabled]="busy()" (click)="toggleActive(workout)">{{ workout.isActive ? 'Inativar' : 'Ativar' }}</button>
+                </div>
+              </article>
+              @if (formVisible() && editingId() === workout.id) { <ng-container [ngTemplateOutlet]="workoutForm" /> }
+              @if (compositionId() === workout.id) {
+                <section class="group-form-section inline-edit composition" aria-label="Composição do treino">
+                  <h3>Exercícios de {{ workout.name }}</h3>
+                  <p class="description">Mudanças não alteram execuções já iniciadas. Para trocar ordens ocupadas, use uma ordem livre intermediária.</p>
+                  @for (item of workout.exercises; track item.id) {
+                    <article class="composition-item"><h4>{{ item.order }}. {{ item.exerciseName }}</h4>
+                      <p>{{ item.sets }} séries · {{ item.repetitions }} repetições · {{ item.restSeconds }} s descanso</p>
+                      @if (item.observation) { <p>{{ item.observation }}</p> }
+                      <div class="card-actions"><button class="text-button" type="button" [disabled]="busy()" (click)="editExercise(item)">Configurar</button><button class="text-button status-action" type="button" [disabled]="busy()" (click)="removingId.set(item.id)">Remover</button></div>
+                      @if (removingId() === item.id) { <div role="alert"><p>Remover apenas do treino, preservando catálogo e histórico?</p><button class="text-button" type="button" [disabled]="busy()" (click)="removeExercise(item.id)">Confirmar remoção</button><button class="text-button" type="button" [disabled]="busy()" (click)="removingId.set(null)">Cancelar</button></div> }
+                    </article>
+                  } @empty { <p class="empty-state">Adicione um exercício para permitir novas execuções.</p> }
+                  <h4>{{ editingAssociation() ? 'Configurar exercício' : 'Adicionar exercício' }}</h4>
+                  <form [formGroup]="prescription" (ngSubmit)="saveExercise()" novalidate><fieldset [disabled]="busy() || (!editingAssociation() && (catalog.loading() || !!catalog.error()))"><ng-container [ngTemplateOutlet]="prescriptionFields" /><div class="form-actions"><button class="primary-button" type="submit">Salvar exercício</button><button class="text-button" type="button" (click)="resetPrescription()">Limpar</button><button class="text-button" type="button" (click)="cancel()">Fechar composição</button></div></fieldset></form>
+                </section>
+              }
+            </div>
+          } @empty { <p class="empty-state">Nenhum treino cadastrado neste grupo.</p> }
+        </div>
+      }
+    </section>
+  }
+  <ng-template #workoutForm>
+    <section class="group-form-section" [class.inline-edit]="editingId() !== null">
+      <h3>{{ editingId() === null ? 'Novo treino' : 'Editar treino' }}</h3>
+      <form [formGroup]="metadata" (ngSubmit)="saveWorkout()" novalidate><fieldset [disabled]="busy()">
+        <div class="form-fields">
+          <label class="field">Nome *<input type="text" formControlName="name" maxlength="100">@if (metadata.controls.name.touched && metadata.controls.name.invalid) { <span class="field-error">Informe um nome com até 100 caracteres.</span> }</label>
+          <label class="field">Ordem *<input type="number" formControlName="order" min="1" step="1">@if (metadata.controls.order.touched && metadata.controls.order.invalid) { <span class="field-error">Use uma ordem inteira positiva.</span> }</label>
+          <label class="field description-field">Descrição<textarea formControlName="description" rows="3" maxlength="500"></textarea>@if (metadata.controls.description.invalid) { <span class="field-error">Até 500 caracteres.</span> }</label>
+        </div>
+        @if (editingId() === null) { <h4>Primeiro exercício *</h4><p class="description">Após cadastrar, você poderá incluir os demais exercícios.</p><ng-container [ngTemplateOutlet]="prescriptionFields" /> }
+        <div class="form-actions"><button class="primary-button" type="submit" [disabled]="data.loading() || !!data.error() || (editingId() === null && (catalog.loading() || !!catalog.error()))">Salvar treino</button><button class="text-button" type="button" (click)="cancel()">Cancelar</button></div>
+      </fieldset></form>
+    </section>
+  </ng-template>
+  <ng-template #prescriptionFields>
+    <div [formGroup]="prescription" class="form-fields prescription-fields">
+      @if (editingAssociation(); as item) { <p class="description-field">{{ item.exerciseName }} — cadastro original preservado</p> }
+      @else { <label class="field description-field">Exercício ativo *<select formControlName="exerciseId"><option [ngValue]="0">Selecione um exercício</option>@for (exercise of availableExercises(); track exercise.id) { <option [ngValue]="exercise.id">{{ exercise.name }} · {{ exercise.muscleGroupName }}</option> }</select></label> }
+      <label class="field">Ordem *<input type="number" formControlName="order" min="1" step="1"></label>
+      <label class="field">Séries *<input type="number" formControlName="sets" min="1" step="1"></label>
+      <label class="field">Repetições *<input type="text" formControlName="repetitions" maxlength="20" placeholder="Ex.: 8-10"></label>
+      <label class="field">Descanso (segundos) *<input type="number" formControlName="restSeconds" min="0" step="1"></label>
+      <label class="field description-field">Observação<textarea rows="2" formControlName="observation" maxlength="500"></textarea></label>
+      @if (prescription.touched && prescription.invalid) { <p class="field-error description-field">Selecione um exercício; ordem e séries devem ser inteiros positivos, repetições até 20 caracteres, descanso inteiro não negativo e observação até 500 caracteres.</p> }
+    </div>
+  </ng-template>
+</main>

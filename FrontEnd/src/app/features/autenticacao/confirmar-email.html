@@ -1,0 +1,45 @@
+<main class="login-page">
+  <div class="page-header" aria-hidden="true"><span>WORKOUT TRACKER</span><span>CONFIRMAÇÃO DE CONTA</span></div>
+  <section class="login-panel flow-panel" aria-labelledby="confirm-title">
+    <div class="login-content">
+      <a class="brand" routerLink="/entrar" aria-label="Workout Tracker, início">
+        <span class="brand-mark" aria-hidden="true">WT</span>
+        <span class="brand-name"><strong>WORKOUT</strong><br>TRACKER</span>
+      </a>
+      <div class="heading">
+        <span class="eyebrow">CONFIRMAÇÃO DE E-MAIL</span>
+        <h1 id="confirm-title">Confirmar endereço</h1>
+      </div>
+
+      @if (state() === 'loading') {
+        <div class="flow-message" role="status"><strong>Validando o link...</strong></div>
+      } @else if (state() === 'confirmed') {
+        <div class="flow-message" role="status">
+          <strong>E-mail confirmado.</strong>
+          <p>Agora você pode entrar na sua conta.</p>
+        </div>
+        <p class="flow-links"><a routerLink="/entrar">Ir para o login</a></p>
+      } @else {
+        <div class="flow-message error" role="alert">
+          <strong>Este link é inválido, expirou ou já foi utilizado.</strong>
+          <p>Você pode solicitar um novo link abaixo.</p>
+        </div>
+        @if (resendSent()) {
+          <p class="flow-note" role="status">Se a conta puder receber confirmação, enviaremos um novo link.</p>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="resend()" novalidate>
+            <div class="field">
+              <label for="confirmation-email">E-mail</label>
+              <input id="confirmation-email" type="email" formControlName="email" autocomplete="email" placeholder="seu@email.com">
+              @if (form.controls.email.touched && form.controls.email.invalid) { <p class="field-error">Informe um e-mail válido.</p> }
+            </div>
+            @if (resendError()) { <p class="login-error" role="alert">Não foi possível reenviar a confirmação.</p> }
+            <button class="submit" type="submit" [disabled]="resending()">{{ resending() ? 'Enviando...' : 'Reenviar confirmação' }} <span aria-hidden="true">↗</span></button>
+          </form>
+        }
+        <p class="flow-links"><a routerLink="/entrar">Voltar para o login</a></p>
+      }
+    </div>
+  </section>
+  <footer class="page-footer">WORKOUT TRACKER <span>© 2026</span></footer>
+</main>

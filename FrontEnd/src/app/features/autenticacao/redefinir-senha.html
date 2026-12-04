@@ -1,0 +1,42 @@
+<main class="login-page">
+  <div class="page-header" aria-hidden="true"><span>WORKOUT TRACKER</span><span>RECUPERAÇÃO DE ACESSO</span></div>
+  <section class="login-panel flow-panel" aria-labelledby="reset-title">
+    <div class="login-content">
+      <a class="brand" routerLink="/entrar" aria-label="Workout Tracker, início">
+        <span class="brand-mark" aria-hidden="true">WT</span>
+        <span class="brand-name"><strong>WORKOUT</strong><br>TRACKER</span>
+      </a>
+      <div class="heading">
+        <span class="eyebrow">NOVA SENHA</span>
+        <h1 id="reset-title">Redefinir senha</h1>
+        <p>Crie uma nova senha com pelo menos 8 caracteres.</p>
+      </div>
+
+      @if (invalidLink()) {
+        <div class="flow-message error" role="alert"><strong>O link de redefinição está incompleto.</strong><p>Solicite uma nova recuperação de senha.</p></div>
+        <p class="flow-links"><a routerLink="/recuperar-senha">Solicitar novo link</a></p>
+      } @else if (completed()) {
+        <div class="flow-message" role="status"><strong>Senha atualizada.</strong><p>Entre usando sua nova senha.</p></div>
+        <p class="flow-links"><a routerLink="/entrar">Ir para o login</a></p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="field">
+            <label for="new-password">Nova senha</label>
+            <input id="new-password" type="password" formControlName="password" autocomplete="new-password">
+            @if (form.controls.password.touched && form.controls.password.hasError('required')) { <p class="field-error">Informe sua nova senha.</p> }
+            @else if (form.controls.password.touched && form.controls.password.hasError('minlength')) { <p class="field-error">Use pelo menos 8 caracteres.</p> }
+          </div>
+          <div class="field">
+            <label for="confirm-password">Confirmar nova senha</label>
+            <input id="confirm-password" type="password" formControlName="confirmation" autocomplete="new-password">
+            @if (form.controls.confirmation.touched && form.controls.confirmation.hasError('required')) { <p class="field-error">Confirme sua nova senha.</p> }
+            @else if (form.controls.confirmation.touched && form.hasError('passwordsMismatch')) { <p class="field-error">As senhas não coincidem.</p> }
+          </div>
+          @if (error()) { <p class="login-error" role="alert">O link expirou ou a senha não atende à política. Solicite uma nova recuperação.</p> }
+          <button class="submit" type="submit" [disabled]="loading()">{{ loading() ? 'Atualizando...' : 'Atualizar senha' }} <span aria-hidden="true">↗</span></button>
+        </form>
+      }
+    </div>
+  </section>
+  <footer class="page-footer">WORKOUT TRACKER <span>© 2026</span></footer>
+</main>

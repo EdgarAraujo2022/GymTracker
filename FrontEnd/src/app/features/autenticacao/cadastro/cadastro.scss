@@ -1,0 +1,12 @@
+.register-panel { margin: 24px 0; }
+.register-panel .heading { margin: 24px 0 22px; }
+.register-panel form { gap: 15px; }
+.terms-field { display: grid; gap: 7px; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.legal-links a { color: var(--auth-accent); font-size: 12px; font-weight: 700; }
+.legal-links span { color: var(--auth-muted); font-weight: 500; }
+.terms { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; font-weight: 500; }
+.terms input { flex: 0 0 18px; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--auth-accent); }
+.terms-note { margin: 0; color: var(--auth-muted); font-size: 12px; line-height: 1.5; }
+.success-message { padding: 18px; border: 1px solid #a9cec0; border-radius: 4px; background: #eaf5ee; color: var(--auth-ink); line-height: 1.5; }
+.success-message p { margin: 8px 0 0; font-size: 13px; }

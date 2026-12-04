@@ -1,0 +1,130 @@
+@baseUrl = http://localhost:5225
+@token = token-do-usuario
+@workoutGroupId = 1
+@workoutId = 1
+@executionId = 1
+@executionExerciseId = 1
+@workoutExerciseId = 1
+@exerciseId = 1
+
+### Retomar execução ativa de treino próprio (204 quando não houver)
+GET {{baseUrl}}/api/workouts/{{workoutId}}/active-execution
+Authorization: Bearer {{token}}
+
+### Histórico real de séries concluídas do exercício próprio (404 para exercício alheio)
+GET {{baseUrl}}/api/exercises/{{exerciseId}}/history
+Authorization: Bearer {{token}}
+
+### Criar treino com exercícios ativos próprios
+POST {{baseUrl}}/api/workouts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "workoutGroupId": {{workoutGroupId}},
+  "name": "Treino A",
+  "description": "Peito e tríceps",
+  "order": 1,
+  "exercises": [
+    {
+      "exerciseId": 1,
+      "order": 1,
+      "sets": 4,
+      "repetitions": "8-10",
+      "restSeconds": 60,
+      "observation": "Controlar a descida"
+    }
+  ]
+}
+
+### Listar treinos do grupo
+GET {{baseUrl}}/api/workouts?workoutGroupId={{workoutGroupId}}
+Authorization: Bearer {{token}}
+
+### Consultar treino
+GET {{baseUrl}}/api/workouts/{{workoutId}}
+Authorization: Bearer {{token}}
+
+### Listar incluindo inativos
+GET {{baseUrl}}/api/workouts?workoutGroupId={{workoutGroupId}}&includeInactive=true
+Authorization: Bearer {{token}}
+
+### Editar dados cadastrais (o grupo original não é alterado)
+PUT {{baseUrl}}/api/workouts/{{workoutId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Treino A revisado", "description": "Peito", "order": 2 }
+
+### Inativar logicamente (para reativar, envie true)
+PUT {{baseUrl}}/api/workouts/{{workoutId}}/active
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": false }
+
+### Incluir exercício ativo próprio (duplicidade de exercício ou ordem retorna 409)
+POST {{baseUrl}}/api/workouts/{{workoutId}}/exercises
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "exerciseId": 2, "order": 2, "sets": 3, "repetitions": "12-15", "restSeconds": 45, "observation": null }
+
+### Editar configuração da associação (não usar o ID do exercício do catálogo)
+PUT {{baseUrl}}/api/workouts/{{workoutId}}/exercises/{{workoutExerciseId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "order": 3, "sets": 4, "repetitions": "8-10", "restSeconds": 90, "observation": "Controlar a descida" }
+
+### Remover associação logicamente sem excluir o catálogo ou snapshots
+DELETE {{baseUrl}}/api/workouts/{{workoutId}}/exercises/{{workoutExerciseId}}
+Authorization: Bearer {{token}}
+
+### Configuração inválida retorna 400
+PUT {{baseUrl}}/api/workouts/{{workoutId}}/exercises/{{workoutExerciseId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "order": 1, "sets": 0, "repetitions": "10", "restSeconds": -1 }
+
+### Obter Home e calendário UTC do mês
+GET {{baseUrl}}/api/home?month=12&year=2026
+Authorization: Bearer {{token}}
+
+### Reiniciar o ciclo após concluir os treinos ativos do grupo
+POST {{baseUrl}}/api/home/workout-groups/{{workoutGroupId}}/cycle/reset
+Authorization: Bearer {{token}}
+
+### Iniciar execução
+POST {{baseUrl}}/api/workout-executions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "workoutId": {{workoutId}} }
+
+### Consultar execução
+GET {{baseUrl}}/api/workout-executions/{{executionId}}
+Authorization: Bearer {{token}}
+
+### Registrar ou atualizar uma série
+PUT {{baseUrl}}/api/workout-executions/{{executionId}}/exercises/{{executionExerciseId}}/sets/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "load": 80,
+  "repetitions": 9,
+  "observation": "Última repetição difícil"
+}
+
+### Finalizar execução
+POST {{baseUrl}}/api/workout-executions/{{executionId}}/finish
+Authorization: Bearer {{token}}
+
+### Exemplo de treino inexistente
+POST {{baseUrl}}/api/workout-executions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "workoutId": 2147483647 }

@@ -1,0 +1,69 @@
+<main class="workout-details-page">
+  @if (loading() || groups.loading()) { <p role="status">Carregando treino...</p> }
+  @if (feedback() || groups.error(); as error) { <p class="feedback error" role="alert">{{ error }} <button type="button" (click)="reload()">Tentar novamente</button></p> }
+  <a class="back-link" routerLink="/home"><span aria-hidden="true">←</span> Voltar à Home</a>
+
+  @if (workout(); as details) {
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">{{ activeForWorkout()?.workoutGroupName ?? details.workoutGroupName }}</p>
+        <h2>{{ activeForWorkout()?.workoutName ?? details.name }}</h2>
+        <p class="description">{{ details.description }}</p>
+      </div>
+      @if (activeForWorkout()) {
+        <button class="primary-button" type="button" [disabled]="busy()" (click)="startOrContinue()">Continuar Treino</button>
+      } @else if (groupActive() && details.isActive && details.exercises.length) {
+        <button class="primary-button" type="button" [disabled]="busy() || groups.loading() || !!groups.error()" (click)="startOrContinue()">{{ busy() ? 'Iniciando...' : 'Começar Treino' }}</button>
+      }
+    </header>
+
+    @if (activeForWorkout(); as active) {
+      <div class="execution-timing" role="group" aria-label="Tempo do treino">
+        <p>Iniciado às <strong><time [attr.datetime]="active.startedAt">{{ active.startedAt | date:'HH:mm' }}</time></strong></p>
+        <p>Tempo decorrido <strong class="elapsed-time" role="timer" aria-live="off">{{ elapsedTime() }}</strong></p>
+      </div>
+    }
+    @if (!details.isActive) { <p class="notice" role="status">Este treino está inativo para novas execuções.</p> }
+    @if (!groups.loading() && !groupActive()) { <p class="notice" role="status">Este Grupo de Treino está inativo ou indisponível.</p> }
+
+    @if (activeForWorkout() && progress().total) {
+      <section class="workout-progress" aria-label="Progresso total do treino">
+        <div class="progress-heading"><h3>Progresso do treino</h3><span>{{ progress().percentage }}% · {{ progress().completed }}/{{ progress().total }} séries</span></div>
+        <div class="progress-track" role="progressbar" [attr.aria-valuenow]="progress().percentage" aria-valuemin="0" aria-valuemax="100"><span [style.width.%]="progress().percentage"></span></div>
+      </section>
+    }
+
+    <section class="planned-section" aria-labelledby="planned-title">
+      <div class="section-heading"><h3 id="planned-title">Exercícios planejados</h3><span>{{ planned().length }} exercícios</span></div>
+      @if (planned().length) {
+        <div class="planned-list">
+          @for (exercise of planned(); track exercise.id) {
+            <article class="planned-card">
+              <button class="planned-exercise" type="button" [disabled]="busy() || !activeForWorkout()" [attr.aria-label]="'Executar ' + exercise.exerciseName" (click)="openExercise(exercise.exerciseId)">
+                <img [src]="exercise.imageReference || '/assets/default-exercise.svg'" [alt]="'Imagem de ' + exercise.exerciseName">
+                <div class="exercise-details">
+                  <h4>{{ exercise.exerciseName }}</h4>
+                  <div class="prescription"><span>{{ exercise.sets }} séries</span><span>{{ exercise.repetitions }} repetições</span><span>{{ exercise.restSeconds }} s descanso</span></div>
+                  @if (exercise.observation) { <p class="observation">{{ exercise.observation }}</p> }
+                </div>
+                @if (activeForWorkout()) { <span class="exercise-launch" aria-hidden="true">Abrir exercício →</span> }
+              </button>
+              <div class="history-action">
+                <button class="history-toggle" type="button" [disabled]="busy()" [attr.aria-label]="(historyExerciseId() === exercise.exerciseId ? 'Ocultar histórico de ' : 'Ver histórico de ') + exercise.exerciseName" [attr.aria-expanded]="historyExerciseId() === exercise.exerciseId" [attr.aria-controls]="'exercise-history-' + exercise.id" (click)="toggleHistory(exercise.exerciseId)">{{ historyExerciseId() === exercise.exerciseId ? 'Ocultar histórico' : 'Ver histórico' }}</button>
+              </div>
+              @if (historyExerciseId() === exercise.exerciseId) {
+                <section class="history-panel" [id]="'exercise-history-' + exercise.id" [attr.aria-label]="'Histórico de ' + exercise.exerciseName">
+                  <app-exercise-history [entries]="history()" [loading]="historyLoading()" [error]="historyError()" (retry)="reloadHistory()" />
+                </section>
+              }
+            </article>
+          }
+        </div>
+      } @else if (!loading() && !feedback()) {
+        <p class="empty-state">Este treino ainda não possui exercícios associados.</p>
+      }
+    </section>
+  } @else {
+    <section class="not-found"><p class="eyebrow">TREINO INDISPONÍVEL</p><h2>Não foi possível carregar este treino</h2><p>Ele pode não existir ou não pertencer ao seu Grupo de Treino.</p><a class="primary-button" routerLink="/home">Voltar à Home</a></section>
+  }
+</main>

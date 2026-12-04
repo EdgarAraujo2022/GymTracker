@@ -1,0 +1,40 @@
+@baseUrl = http://localhost:5225
+@token = token-do-usuario
+@id = 1
+
+### Criar
+POST {{baseUrl}}/api/workout-groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Hipertrofia", "description": "Rotina semanal" }
+
+### Listar
+GET {{baseUrl}}/api/workout-groups
+Authorization: Bearer {{token}}
+
+### Consultar
+GET {{baseUrl}}/api/workout-groups/{{id}}
+Authorization: Bearer {{token}}
+
+### Alterar
+PUT {{baseUrl}}/api/workout-groups/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Hipertrofia A", "description": null }
+
+### Inativar ou ativar
+PUT {{baseUrl}}/api/workout-groups/{{id}}/active
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isActive": false }
+
+### Selecionar como atual
+PUT {{baseUrl}}/api/workout-groups/{{id}}/current
+Authorization: Bearer {{token}}
+
+### Consultar grupo inexistente
+GET {{baseUrl}}/api/workout-groups/2147483647
+Authorization: Bearer {{token}}

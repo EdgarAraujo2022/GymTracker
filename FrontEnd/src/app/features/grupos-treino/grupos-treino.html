@@ -1,0 +1,83 @@
+<main class="groups-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">ORGANIZAÇÃO DA ROTINA</p>
+      <h2>Grupos de Treino</h2>
+      <p class="description">Organize seus treinos em grupos e escolha qual está usando atualmente.</p>
+    </div>
+    @if (!formVisible()) {
+      <button class="primary-button" type="button" [disabled]="data.loading() || !!data.error() || busy()" (click)="addGroup()"><span aria-hidden="true">＋</span> Novo grupo</button>
+    }
+  </header>
+
+  @if (feedback(); as notice) {
+    <p class="feedback" [class.error]="notice.type === 'error'" [class.success]="notice.type === 'success'" role="status" aria-live="polite">{{ notice.message }}</p>
+  }
+  @if (data.loading()) { <p role="status">Carregando grupos de treino...</p> }
+  @if (busy()) { <p role="status">Salvando alterações...</p> }
+  @if (data.error(); as error) { <p class="feedback error" role="alert">{{ error }} <button type="button" (click)="data.reload()">Tentar novamente</button></p> }
+  @if (workouts.error(); as error) { <p class="feedback error" role="alert">{{ error }} <button type="button" (click)="workouts.reload()">Recarregar contagem de treinos</button></p> }
+
+  @if (formVisible() && editingId() === null) {
+    <ng-container [ngTemplateOutlet]="groupForm" />
+  }
+
+  <section class="groups-section" aria-labelledby="groups-title">
+    <div class="section-heading"><h3 id="groups-title">Seus grupos</h3><span>{{ data.userGroups().length }} {{ data.userGroups().length === 1 ? 'grupo' : 'grupos' }}</span></div>
+    @if (data.loading() || data.error()) {
+    } @else if (data.userGroups().length) {
+      <div class="group-list">
+        @for (group of data.userGroups(); track group.id) {
+          <div class="group-entry">
+            <article class="group-card" [class.inactive]="!group.active" [class.current]="group.isCurrent">
+              <div class="card-heading">
+                <div class="card-title"><h4>{{ group.name }}</h4><div class="badges"><span class="status-badge" [class.status-inactive]="!group.active">{{ group.active ? 'Ativo' : 'Inativo' }}</span>@if (group.isCurrent) { <span class="current-badge"><span aria-hidden="true">●</span> Atual</span> }</div></div>
+                <p class="workout-count">{{ workouts.loading() ? 'Carregando contagem...' : workouts.error() ? 'Contagem indisponível' : workoutCount(group.id) + ' treinos cadastrados' }}</p>
+              </div>
+              @if (group.description) { <p class="group-description">{{ group.description }}</p> }
+              <div class="card-actions">
+                @if (group.active && !group.isCurrent) { <button class="text-button select-button" type="button" [disabled]="busy()" (click)="selectCurrent(group.id)">Selecionar como atual</button> }
+                @else if (group.isCurrent) { <span class="current-hint">Grupo atual</span> }
+                <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar grupo" title="Editar grupo" (click)="editGroup(group)"><span aria-hidden="true">✎</span></button>
+                <button class="text-button status-action" type="button" [disabled]="busy()" (click)="toggleActive(group)">{{ group.active ? 'Inativar' : 'Ativar' }}</button>
+                <a class="text-button workouts-action" [routerLink]="['/grupos-treino', group.id, 'treinos']">Acessar treinos</a>
+              </div>
+            </article>
+            @if (formVisible() && editingId() === group.id) {
+              <ng-container [ngTemplateOutlet]="groupForm" />
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state"><span class="empty-mark" aria-hidden="true">WT</span><h4>Nenhum grupo cadastrado</h4><p>Crie seu primeiro grupo para organizar sua rotina de treino.</p>@if (!formVisible()) { <button class="text-button" type="button" (click)="addGroup()">Adicionar grupo</button> }</div>
+    }
+  </section>
+
+  <ng-template #groupForm>
+    <section class="group-form-section" [class.inline-edit]="editingId() !== null" aria-labelledby="form-title">
+      <div class="section-heading"><h3 id="form-title">{{ editingId() === null ? 'Novo grupo de treino' : 'Editar grupo de treino' }}</h3><span>Campos com * são obrigatórios</span></div>
+      <form [formGroup]="form" (ngSubmit)="saveGroup()" novalidate>
+        <fieldset [disabled]="busy()">
+        <div class="form-fields">
+          <div class="field">
+            <label for="group-name">Nome *</label>
+            <input id="group-name" type="text" formControlName="name" maxlength="100" autocomplete="off" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" aria-describedby="name-help name-error">
+            <span class="field-help" id="name-help">Até 100 caracteres</span>
+            @if (form.controls.name.touched && form.controls.name.hasError('required')) { <span class="field-error" id="name-error">Informe o nome do grupo.</span> }
+            @else if (form.controls.name.touched && form.controls.name.hasError('pattern')) { <span class="field-error" id="name-error">O nome não pode conter apenas espaços.</span> }
+            @else if (form.controls.name.touched && form.controls.name.hasError('maxlength')) { <span class="field-error" id="name-error">O nome deve ter no máximo 100 caracteres.</span> }
+          </div>
+          <div class="field">
+            <label for="group-description">Descrição</label>
+            <textarea id="group-description" formControlName="description" maxlength="500" rows="3" aria-describedby="description-help description-error"></textarea>
+            <span class="field-help" id="description-help">Opcional, até 500 caracteres</span>
+            @if (form.controls.description.touched && form.controls.description.hasError('maxlength')) { <span class="field-error" id="description-error">A descrição deve ter no máximo 500 caracteres.</span> }
+          </div>
+        </div>
+        <div class="form-actions"><button class="primary-button" type="submit" [disabled]="busy() || data.loading() || !!data.error()">Salvar grupo</button><button class="text-button" type="button" [disabled]="busy()" (click)="cancelForm()">Cancelar</button></div>
+        </fieldset>
+      </form>
+    </section>
+  </ng-template>
+</main>

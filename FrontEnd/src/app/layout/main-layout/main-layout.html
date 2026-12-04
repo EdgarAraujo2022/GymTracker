@@ -1,0 +1,16 @@
+<div class="app-shell">
+  <header class="banner">
+    <div class="banner-inner">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-controls="main-menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(true)" title="Abrir menu"><span></span><span></span><span></span></button>
+          <a class="brand" routerLink="/home"><span class="brand-mark">WT</span><span>Workout <strong>Tracker</strong></span></a>
+        </div>
+        <span class="greeting">Olá, {{ auth.user()?.name }}!</span>
+      </div>
+      <div class="welcome"><p>SEU ESPAÇO DE TREINAMENTO</p><h1>Vamos treinar?</h1><span>Seu progresso começa com o próximo treino.</span></div>
+    </div>
+  </header>
+  <app-sidebar [open]="menuOpen()" (closed)="menuOpen.set(false)" />
+  <router-outlet />
+</div>

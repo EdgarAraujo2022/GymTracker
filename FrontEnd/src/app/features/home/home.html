@@ -1,0 +1,84 @@
+<main class="home">
+  <div class="page-heading"><div><p class="eyebrow">MEU TREINO</p><h2>Seu espaço de treinamento</h2></div></div>
+  @if (data.loading() || data.groupsLoading()) { <p role="status">Carregando sua rotina...</p> }
+  @if (data.error() || data.groupsError(); as error) { <p role="alert">{{ error }} <button type="button" (click)="data.reload()">Tentar novamente</button></p> }
+
+  <section class="group-section" aria-labelledby="group-title">
+    <div class="section-heading">
+      <div><p class="eyebrow">SUA ROTINA</p><h3 id="group-title">Grupo de treino atual</h3></div>
+      <div class="group-actions">
+        @if (data.currentGroup(); as group) {
+          <a class="icon-button" [routerLink]="['/grupos-treino', group.id, 'treinos']" aria-label="Administrar treinos" title="Administrar treinos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h4m4 0h8M4 12h8m4 0h4M4 18h2m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="14" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>
+          </a>
+        }
+        @if (data.groups().length) {
+          <button class="icon-button" type="button" [attr.aria-label]="data.currentGroup() ? 'Trocar grupo de treino' : 'Selecionar grupo de treino'" [title]="data.currentGroup() ? 'Trocar grupo de treino' : 'Selecionar grupo de treino'" aria-controls="group-switcher" [attr.aria-expanded]="groupSelectionOpen()" [disabled]="data.busy() || data.loading() || data.groupsLoading() || !!data.groupsError()" (click)="toggleGroupSelection()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg>
+          </button>
+        }
+      </div>
+    </div>
+    @if (data.currentGroup(); as group) {
+      <div class="group-details">
+        <div><span class="current-label">GRUPO ATUAL</span><h4>{{ group.name }}</h4><p>{{ group.description }}</p><span class="group-count">{{ group.workoutCount }} treinos ativos · Ciclo {{ group.cycleNumber }}</span></div>
+      </div>
+    } @else if (!data.loading() && !data.error()) { <p class="empty">Nenhum grupo de treino atual. <a routerLink="/grupos-treino">Gerenciar grupos</a></p> }
+    @if (groupSelectionOpen()) {
+      <form class="group-switcher" id="group-switcher" [formGroup]="groupForm" aria-label="Troca de grupo de treino" (ngSubmit)="applyGroupSelection()">
+        <fieldset [disabled]="data.busy() || data.loading() || data.groupsLoading() || !!data.groupsError()">
+          @if (availableGroups().length) {
+            <div class="group-select">
+              <label for="group">Qual grupo você quer usar?</label>
+              <select id="group" formControlName="groupId" [attr.aria-invalid]="groupSelection.touched && groupSelection.invalid" [attr.aria-describedby]="groupSelection.touched && groupSelection.invalid ? 'group-error' : null">
+                <option [ngValue]="null" disabled>Selecione um grupo</option>
+                @for (option of availableGroups(); track option.id) { <option [ngValue]="option.id">{{ option.name }}</option> }
+              </select>
+              @if (groupSelection.touched && groupSelection.invalid) { <p class="group-error" id="group-error">Selecione um grupo de treino.</p> }
+            </div>
+          } @else {
+            <p class="empty">Não há outros grupos ativos.</p>
+          }
+          <div class="group-switch-actions">
+            <button type="button" (click)="cancelGroupSelection()">Cancelar</button>
+            @if (availableGroups().length) { <button class="apply" type="submit" [disabled]="groupSelection.invalid || groupSelection.value === data.currentGroup()?.id">{{ data.busy() ? 'Aplicando...' : 'Aplicar' }}</button> }
+          </div>
+        </fieldset>
+      </form>
+    }
+  </section>
+
+  <div class="content-grid">
+    <section class="sequence" aria-labelledby="sequence-title">
+      <div class="section-heading"><div><p class="eyebrow">SUA SEQUÊNCIA</p><h3 id="sequence-title">Treinos</h3></div><span class="section-meta">Até cinco treinos da sequência</span></div>
+      @if (data.visibleWorkouts().length) {
+        <div class="workout-list">
+          @for (workout of data.visibleWorkouts(); track workout.id) {
+            <a class="workout-item" [routerLink]="workout.activeExecutionId ? ['/execucao', workout.activeExecutionId] : ['/treinos', workout.id]" [class.completed]="workout.isCompleted && !workout.isInProgress" [class.in-progress]="workout.isInProgress">
+              <span class="workout-number">{{ workout.order < 10 ? '0' + workout.order : workout.order }}</span>
+              <div class="workout-info"><h4>{{ workout.name }}</h4><p>{{ workout.description }}</p></div>
+              <div class="workout-status">
+                <span class="status" [class.status-completed]="workout.isCompleted && !workout.isInProgress" [class.status-in-progress]="workout.isInProgress"><span aria-hidden="true">●</span> {{ workout.isInProgress ? 'Em andamento' : workout.isCompleted ? 'Concluído' : 'Pendente' }}</span>
+                @if (!workout.isInProgress && workout.latestCompletion; as completedAt) { <time class="completion-date" [attr.datetime]="completedAt">{{ completedAt | date:'dd/MM/yyyy' }} às {{ completedAt | date:'HH:mm' }}</time> }
+              </div>
+            </a>
+          }
+        </div>
+        @if (data.canRestart()) { <button type="button" class="restart" [disabled]="data.busy() || data.loading()" (click)="data.restartCycle()">Reiniciar ciclo de treino</button> }
+      } @else if (!data.loading() && !data.error()) { <p class="empty">Nenhum treino disponível para este grupo.</p> }
+    </section>
+
+    <section class="calendar-section" aria-labelledby="calendar-title">
+      <div class="section-heading"><div><p class="eyebrow">SUA ATIVIDADE</p><h3 id="calendar-title">Calendário</h3></div></div>
+      <div class="calendar">
+        <div class="calendar-header"><button type="button" (click)="changeMonth(-1)" aria-label="Mês anterior" title="Mês anterior">←</button><h4>{{ monthLabel() }}</h4><button type="button" (click)="changeMonth(1)" aria-label="Próximo mês" title="Próximo mês">→</button></div>
+        <div class="calendar-grid weekdays">@for (weekday of weekdays; track weekday) { <span>{{ weekday }}</span> }</div>
+        <div class="calendar-grid days">@for (day of calendarDays(); track $index) { @if (day) { <button type="button" [class.has-activity]="day.hasActivity" [class.today]="day.today" [class.selected]="selectedDate() === day.key" [attr.aria-label]="day.label + (day.hasActivity ? ', com atividade' : '')" [attr.aria-pressed]="selectedDate() === day.key" (click)="selectedDate.set(day.key)"><span>{{ day.day }}</span></button> } @else { <span></span> } }</div>
+        <div class="calendar-legend"><span></span> Dia com atividade</div>
+      </div>
+      @if (selectedDate()) {
+        <div class="day-activities" aria-live="polite"><h4>Atividades do dia</h4>@for (activity of selectedActivities(); track activity.executionId) { <p><a [routerLink]="['/execucao', activity.executionId]"><strong>{{ activity.workoutName }}</strong></a><span>{{ activity.completedAt | date:'HH:mm':'UTC' }} UTC</span></p> } @empty { <p>Nenhuma atividade registrada.</p> }</div>
+      }
+    </section>
+  </div>
+</main>

@@ -1,0 +1,75 @@
+<main class="execution-page">
+  @if (loading()) { <p role="status">Carregando execução...</p> }
+  @if (feedback()) { <p class="feedback error" role="alert">{{ feedback() }} <button type="button" [disabled]="busy()" (click)="reload()">Recarregar</button></p> }
+  @if (execution(); as run) {
+    <a class="back-link" [routerLink]="['/treinos', run.workoutId]"><span aria-hidden="true">←</span> Detalhes do treino</a>
+    <header class="page-heading">
+      <div><p class="eyebrow">{{ run.workoutGroupName }}</p><h2>{{ run.workoutName }}</h2><p class="started-at">Iniciado {{ run.startedAt | date:'dd/MM/yyyy às HH:mm' }}</p></div>
+      @if (run.status === 'InProgress') { <button class="finish-button" type="button" [disabled]="busy()" (click)="finishWorkout()">Finalizar Treino</button> }
+      @else { <p role="status">Treino concluído em {{ run.finishedAt | date:'dd/MM/yyyy às HH:mm' }}. Registros somente para consulta.</p> }
+    </header>
+
+    @if (finishConfirmation()) {
+      <section class="finish-confirmation" role="alertdialog" aria-labelledby="finish-title">
+        <div><h3 id="finish-title">Finalizar este treino?</h3><p>Os registros realizados serão preservados e as séries pendentes continuarão incompletas.</p></div>
+        <div class="finish-actions"><button class="text-button" type="button" [disabled]="busy()" (click)="finishConfirmation.set(false)">Continuar treino</button><button class="finish-button" type="button" [disabled]="busy()" (click)="finishWorkout()">Confirmar finalização</button></div>
+      </section>
+    }
+
+    <section class="rest-timer-section" aria-label="Cronômetro de descanso" aria-live="polite">
+      <div class="timer-heading"><div><h3>Descanso</h3><p>{{ restDuration() ? restDuration() + ' segundos configurados' : 'O intervalo configurado inicia ao salvar uma série.' }}</p></div><strong>{{ timerLabel() }}</strong></div>
+      <div class="rest-track" role="progressbar" [attr.aria-valuenow]="restRemaining()" aria-valuemin="0" [attr.aria-valuemax]="restDuration() || 1" [attr.aria-valuetext]="timerLabel() + ' restantes'"><span [style.width.%]="restProgress()"></span></div>
+      <p class="timer-status">{{ restDuration() ? restRemaining() ? 'Descanse antes de continuar.' : 'Descanso finalizado. Pode continuar quando estiver pronto.' : 'Registre uma série para iniciar o descanso.' }}</p>
+    </section>
+
+    @if (currentExercise(); as current) {
+      <section class="current-exercise" aria-labelledby="current-exercise-title">
+        <div class="current-heading"><div><p class="eyebrow">EXERCÍCIO ATUAL</p><h3 id="current-exercise-title">{{ current.exerciseName }}</h3><p>{{ current.exerciseDescription }}</p></div><img [src]="current.imageReference || '/assets/default-exercise.svg'" [alt]="'Imagem de ' + current.exerciseName"></div>
+        <div class="plan-summary"><span>Planejado: {{ current.plannedSets }} séries × {{ current.plannedRepetitions }} repetições</span><span>Descanso: {{ current.plannedRestSeconds }} segundos</span>@if (current.plannedObservation) { <p>{{ current.plannedObservation }}</p> }</div>
+
+        <div class="exercise-switcher" aria-label="Exercícios do treino">
+          @for (exercise of run.exercises; track exercise.id) {
+            <button type="button" [disabled]="busy()" [class.selected]="current.id === exercise.id" [class.done]="isExerciseComplete(exercise)" (click)="selectExercise(exercise)">{{ exercise.order }}. {{ exercise.exerciseName }}</button>
+          }
+        </div>
+
+        <div class="series-heading"><h4>Séries</h4><span>{{ completedSeries(current) }}/{{ current.plannedSets }} realizadas</span></div>
+        <div class="series-list">
+          @for (set of displayedSets(); track set.number) {
+            <article class="series-row" [class.completed]="set.recordedAt !== null" [class.extra]="set.extra">
+              <div class="series-info"><span class="series-number">Série {{ set.number }}@if (set.extra) { <small>Extra</small> }</span><span class="series-target">Alvo: {{ current.plannedRepetitions }} repetições</span></div>
+              @if (activeSet()?.exerciseId === current.id && activeSet()?.number === set.number) {
+                <form class="set-form" [formGroup]="form" (ngSubmit)="recordSet()" novalidate>
+                  <label>Carga (kg)<input type="number" step="any" formControlName="weightKg" inputmode="decimal"></label>
+                  <label>Repetições<input type="number" step="1" formControlName="repetitions" inputmode="numeric"></label>
+                  <label class="observation-input">Observação<textarea rows="2" maxlength="500" formControlName="observation"></textarea></label>
+                  @if (form.controls.weightKg.touched && form.controls.weightKg.invalid) { <span class="field-error">Informe uma carga válida, maior ou igual a zero.</span> }
+                  @if (form.controls.repetitions.touched && form.controls.repetitions.hasError('required')) { <span class="field-error">Informe as repetições realizadas.</span> }
+                  @else if (form.controls.repetitions.touched && form.controls.repetitions.invalid) { <span class="field-error">Use um número inteiro positivo de repetições.</span> }
+                  @if (form.controls.observation.invalid) { <span class="field-error">A observação deve ter até 500 caracteres.</span> }
+                  <div class="set-actions"><button class="primary-button" type="submit" [disabled]="busy()">Salvar série</button><button class="text-button" type="button" [disabled]="busy()" (click)="cancelSet()">Cancelar</button></div>
+                </form>
+              } @else if (set.recordedAt) {
+                <div class="series-result"><strong>{{ set.weightKg }} kg × {{ set.repetitions }}</strong><time>{{ set.recordedAt | date:'HH:mm' }}</time>@if (set.observation) { <p>{{ set.observation }}</p> }</div>
+                @if (run.status === 'InProgress') { <button class="text-button" type="button" [disabled]="busy()" (click)="beginSet(current, set.number)">Editar série</button> }
+              } @else if (run.status === 'InProgress') {
+                <button class="text-button record-button" type="button" [disabled]="busy()" (click)="beginSet(current, set.number)">Registrar série</button>
+              } @else {
+                <span>Série não realizada</span>
+              }
+            </article>
+          }
+        </div>
+        @if (run.status === 'InProgress') { <button class="add-set" type="button" [disabled]="busy()" (click)="addExtraSet(current)">＋ Adicionar série realizada</button> }
+
+        <section class="history-section" aria-label="Histórico recente">
+          <app-exercise-history [entries]="history()" [loading]="historyLoading()" [error]="historyError()" (retry)="reload()" />
+        </section>
+      </section>
+    } @else if (!loading() && !feedback()) {
+      <p class="empty-state">Esta execução não existe ou não pertence à sua conta.</p><a class="primary-button" routerLink="/home">Voltar à Home</a>
+    }
+  } @else {
+    <p class="empty-state">Esta execução não existe ou não pertence à sua conta.</p><a class="primary-button" routerLink="/home">Voltar à Home</a>
+  }
+</main>

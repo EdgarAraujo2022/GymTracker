@@ -1,0 +1,56 @@
+<main class="login-page">
+  <div class="page-header" aria-hidden="true">
+    <span>WORKOUT TRACKER</span>
+    <span>ÁREA DE ACESSO</span>
+  </div>
+  <section class="login-panel" aria-labelledby="login-title">
+    <div class="login-content">
+      <a class="brand" href="/entrar" aria-label="Workout Tracker, início">
+        <span class="brand-mark" aria-hidden="true">WT</span>
+        <span class="brand-name"><strong>WORKOUT</strong><br>TRACKER</span>
+      </a>
+
+      <div class="heading">
+        <span class="eyebrow">BEM-VINDO DE VOLTA</span>
+        <h1 id="login-title">Bom ter você de volta.</h1>
+        <p>Entre na sua conta para continuar sua jornada.</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" formControlName="email" autocomplete="email" placeholder="seu@email.com" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" aria-describedby="email-error">
+          @if (form.controls.email.touched && form.controls.email.hasError('required')) {
+            <p class="field-error" id="email-error">Informe seu e-mail.</p>
+          } @else if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="field-error" id="email-error">Informe um e-mail válido.</p>
+          }
+        </div>
+
+        <div class="field">
+          <div class="label-row"><label for="password">Senha</label><a class="text-action" routerLink="/recuperar-senha">Esqueci minha senha</a></div>
+          <div class="password-input">
+            <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="Sua senha" [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid" aria-describedby="password-error">
+            <button type="button" class="show-password" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'">{{ showPassword() ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <p class="field-error" id="password-error">Informe sua senha.</p>
+          }
+        </div>
+
+        @if (loginError()) { <p class="login-error" role="alert">E-mail ou senha inválidos.</p> }
+        <button class="submit" type="submit" [disabled]="loading()">{{ loading() ? 'Entrando...' : 'Entrar' }} <span aria-hidden="true">↗</span></button>
+      </form>
+
+      <div class="social">
+        <div class="divider"><span></span> ACESSO SOCIAL · EM BREVE <span></span></div>
+        <div class="social-buttons">
+          <div class="social-option"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="">Google</div>
+          <div class="social-option"><img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" alt="">Apple</div>
+        </div>
+      </div>
+      <p class="signup">Ainda não tem uma conta? <a routerLink="/criar-conta">Criar conta</a></p>
+    </div>
+  </section>
+  <footer class="page-footer">WORKOUT TRACKER <span>© 2026</span></footer>
+</main>

@@ -1,0 +1,10 @@
+.flow-panel { width: min(100%, 510px); }
+.flow-message { padding: 16px; border: 1px solid #a9cec0; border-radius: 4px; background: #eaf5ee; line-height: 1.5; }
+.flow-message.error { border-color: #edc7be; background: #fff2ef; }
+.flow-message p { margin: 7px 0 0; color: var(--auth-muted); font-size: 13px; }
+.flow-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 20px; }
+.flow-links a, .flow-action { color: var(--auth-accent); font-size: 13px; font-weight: 700; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.legal-links a { color: var(--auth-accent); font-size: 12px; font-weight: 700; }
+.legal-links span { color: var(--auth-muted); font-weight: 500; }
+.flow-note { margin: 0; color: var(--auth-muted); font-size: 12px; line-height: 1.5; }

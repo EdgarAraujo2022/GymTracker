@@ -1,0 +1,108 @@
+<main class="exercises-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">CADASTROS</p>
+      <h2>Exercícios</h2>
+      <p class="description">Organize seus exercícios e associe cada um ao seu grupo muscular principal.</p>
+    </div>
+    @if (!formVisible()) {
+      <button class="primary-button" type="button" [disabled]="data.loading() || !!data.error() || busy()" (click)="addExercise()"><span aria-hidden="true">＋</span> Novo exercício</button>
+    }
+    @if (data.loading()) { <p role="status">Carregando exercícios e grupos musculares...</p> }
+    @if (busy()) { <p role="status">Salvando alterações...</p> }
+    @if (data.error(); as error) { <p class="feedback error" role="alert">{{ error }} <button type="button" (click)="data.reload()">Tentar novamente</button></p> }
+  </header>
+
+  @if (feedback(); as notice) {
+    <p class="feedback" [class.error]="notice.type === 'error'" [class.success]="notice.type === 'success'" role="status" aria-live="polite">{{ notice.message }}</p>
+  }
+
+  @if (!data.loading() && !data.error() && data.availableMuscleGroups().length === 0) {
+    <p class="empty-groups-message" role="status">Nenhum grupo muscular ativo disponível para associação.</p>
+  }
+
+  @if (formVisible() && editingId() === null) {
+    <ng-container [ngTemplateOutlet]="exerciseForm" />
+  }
+
+  <section class="exercises-section" aria-labelledby="exercises-title">
+    <div class="section-heading"><h3 id="exercises-title">Seus exercícios</h3><span>{{ data.userExercises().length }} {{ data.userExercises().length === 1 ? 'exercício' : 'exercícios' }}</span></div>
+    @if (data.loading() || data.error()) {
+    } @else if (data.userExercises().length) {
+      <div class="exercise-list">
+        @for (exercise of data.userExercises(); track exercise.id) {
+          <div class="exercise-entry">
+            <article class="exercise-card" [class.inactive]="!exercise.active">
+              <img class="exercise-image" [src]="exercise.photo || defaultImage" [alt]="'Imagem de ' + exercise.name">
+              <div class="card-content">
+                <div class="card-heading">
+                  <div class="exercise-title"><h4>{{ exercise.name }}</h4><p>{{ exercise.muscleGroupName }}</p></div>
+                  <span class="status-badge" [class.status-inactive]="!exercise.active"><span class="status-dot" aria-hidden="true"></span>{{ exercise.active ? 'Ativo' : 'Inativo' }}</span>
+                </div>
+                @if (exercise.description) { <p class="exercise-description">{{ exercise.description }}</p> }
+                <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar exercício" title="Editar exercício" (click)="editExercise(exercise)"><span aria-hidden="true">✎</span><span>Editar</span></button>
+              </div>
+            </article>
+            @if (formVisible() && editingId() === exercise.id) {
+              <ng-container [ngTemplateOutlet]="exerciseForm" />
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state"><span class="empty-mark" aria-hidden="true">WT</span><h4>Nenhum exercício cadastrado</h4><p>Adicione um exercício para começar a organizar seu catálogo.</p>@if (!formVisible()) { <button class="text-button" type="button" (click)="addExercise()">Adicionar exercício</button> }</div>
+    }
+  </section>
+
+  <ng-template #exerciseForm>
+    <section class="exercise-form-section" [class.inline-edit]="editingId() !== null" aria-labelledby="form-title">
+      <div class="section-heading"><h3 id="form-title">{{ editingId() === null ? 'Novo exercício' : 'Editar exercício' }}</h3><span>Campos com * são obrigatórios</span></div>
+      <form [formGroup]="form" (ngSubmit)="saveExercise()" novalidate>
+        <fieldset [disabled]="busy()">
+        <div class="form-fields">
+          <div class="field">
+            <label for="exercise-muscle-group">Grupo muscular *</label>
+            <select id="exercise-muscle-group" formControlName="muscleGroupId" [attr.aria-invalid]="form.controls.muscleGroupId.touched && form.controls.muscleGroupId.invalid" aria-describedby="muscle-group-error">
+              <option [ngValue]="null">Selecione um grupo muscular</option>
+              @if (editingId() !== null && form.controls.muscleGroupId.value !== null && !data.isAvailable(form.controls.muscleGroupId.value)) {
+                <option [ngValue]="form.controls.muscleGroupId.value">Grupo atual inativo</option>
+              }
+              @for (group of data.availableMuscleGroups(); track group.id) { <option [ngValue]="group.id">{{ group.name }}</option> }
+            </select>
+            @if (form.controls.muscleGroupId.touched && form.controls.muscleGroupId.invalid) { <span class="field-error" id="muscle-group-error">Selecione um grupo muscular ativo.</span> }
+          </div>
+          <div class="field">
+            <label for="exercise-name">Nome *</label>
+            <input id="exercise-name" type="text" formControlName="name" maxlength="100" autocomplete="off" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" aria-describedby="name-help name-error">
+            <span class="field-help" id="name-help">Até 100 caracteres</span>
+            @if (form.controls.name.touched && form.controls.name.hasError('required')) { <span class="field-error" id="name-error">Informe o nome do exercício.</span> }
+            @else if (form.controls.name.touched && form.controls.name.hasError('pattern')) { <span class="field-error" id="name-error">O nome não pode conter apenas espaços.</span> }
+            @else if (form.controls.name.touched && form.controls.name.hasError('maxlength')) { <span class="field-error" id="name-error">O nome deve ter no máximo 100 caracteres.</span> }
+          </div>
+          <div class="field description-field">
+            <label for="exercise-description">Descrição</label>
+            <textarea id="exercise-description" formControlName="description" maxlength="500" rows="3" aria-describedby="description-help description-error"></textarea>
+            <span class="field-help" id="description-help">Opcional, até 500 caracteres</span>
+            @if (form.controls.description.touched && form.controls.description.hasError('maxlength')) { <span class="field-error" id="description-error">A descrição deve ter no máximo 500 caracteres.</span> }
+          </div>
+        </div>
+
+        <div class="photo-editor">
+          <div class="photo-preview"><img [src]="defaultImage" alt="Imagem padrão do exercício"></div>
+          <div class="photo-controls">
+            <span class="field-label">Imagem</span>
+            <span class="field-help">Seleção de imagem temporariamente indisponível. A imagem padrão será usada.</span>
+            <button type="button" class="file-button" disabled>Selecionar imagem</button>
+          </div>
+        </div>
+
+        @if (editingId() !== null) {
+          <label class="status-control"><input type="checkbox" formControlName="active"><span>Exercício ativo</span></label>
+        }
+
+        <div class="form-actions"><button class="primary-button" type="submit" [disabled]="busy() || data.loading() || !!data.error()">Salvar exercício</button><button class="text-button" type="button" [disabled]="busy()" (click)="cancelForm()">Cancelar</button></div>
+        </fieldset>
+      </form>
+    </section>
+  </ng-template>
+</main>

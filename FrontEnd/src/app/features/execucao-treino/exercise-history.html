@@ -1,0 +1,16 @@
+<div class="section-heading"><h4>Histórico recente</h4><span>Resultados anteriores deste exercício</span></div>
+@if (loading()) { <p role="status">Carregando histórico...</p> }
+@if (error()) { <p role="alert">{{ error() }} <button class="retry-button" type="button" (click)="retry.emit()">Tentar novamente</button></p> }
+@if (entries().length) {
+  @for (entry of entries(); track entry.executionId + ':' + entry.number) {
+    <div class="history-entry">
+      <strong>{{ entry.recordedAt | date:'EEEE, dd/MM/yyyy' }}</strong>
+      <span>Série #{{ entry.number }}</span>
+      <span>{{ entry.load }} kg × {{ entry.repetitions }} repetições</span>
+      <time [attr.datetime]="entry.recordedAt">{{ entry.recordedAt | date:'HH:mm' }}</time>
+      @if (entry.observation) { <p>{{ entry.observation }}</p> }
+    </div>
+  }
+} @else if (!loading() && !error()) {
+  <p class="empty-history">Ainda não há registros anteriores para este exercício.</p>
+}
