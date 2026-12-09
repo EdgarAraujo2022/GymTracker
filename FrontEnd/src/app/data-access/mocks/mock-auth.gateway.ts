@@ -1,13 +1,21 @@
 import { Injectable } from '@angular/core';
-import { delay, Observable, of } from 'rxjs';
-import { AuthGateway, AuthSession, RegisterAccount, RegisterResult, RegistrationPolicy } from '../../core/auth/auth.gateway';
+import { delay, Observable, of, throwError } from 'rxjs';
+import { AuthGateway, AuthSession, GoogleChallenge, GoogleLoginResult, RegisterAccount, RegisterResult, RegistrationPolicy } from '../../core/auth/auth.gateway';
 
 @Injectable()
 export class MockAuthGateway implements AuthGateway {
   private readonly pendingAccounts = new Map<string, { name: string }>();
 
   registrationPolicy(): Observable<RegistrationPolicy> {
-    return of({ terms: 'mock-1', privacyPolicy: 'mock-1' });
+    return of({ terms: 'mock-1', privacyPolicy: 'mock-1', emailConfirmationRequired: true });
+  }
+
+  googleChallenge(): Observable<GoogleChallenge> {
+    return throwError(() => new Error('Google indisponível no mock.'));
+  }
+
+  googleLogin(): Observable<GoogleLoginResult> {
+    return throwError(() => new Error('Google indisponível no mock.'));
   }
 
   login(email: string, password: string): Observable<AuthSession | null> {

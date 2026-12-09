@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { catchError, map, of, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
 export const authGuard: CanActivateFn = () => {
@@ -8,5 +9,10 @@ export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
   return auth.user() !== null
     ? true
-    : auth.restoreSession().pipe(map(isAuthenticated => isAuthenticated || router.createUrlTree(['/entrar'])));
+    : auth.restoreSession().pipe(
+      map(isAuthenticated => isAuthenticated || router.createUrlTree(['/entrar'])),
+      catchError((error: unknown) => error instanceof HttpErrorResponse
+        ? of(router.createUrlTree(['/entrar'], { queryParams: { motivo: 'indisponivel' } }))
+        : throwError(() => error)),
+    );
 };

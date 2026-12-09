@@ -27,6 +27,7 @@ x86/
 *.snupkg
 packages/
 .nuget/
+BackEnd/src/WorkoutTracker.Api/storage/
 
 # Visual Studio
 .vs/

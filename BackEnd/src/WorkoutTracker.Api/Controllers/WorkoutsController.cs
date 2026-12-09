@@ -55,7 +55,8 @@ public sealed class WorkoutsController(IWorkoutUseCases workouts, IWorkoutExecut
                 item.Sets,
                 item.Repetitions,
                 item.RestSeconds!.Value,
-                item.Observation)).ToArray(),
+                item.Observation,
+                item.SuggestedWeight)).ToArray(),
             cancellationToken);
 
         return result.Status switch
@@ -96,7 +97,7 @@ public sealed class WorkoutsController(IWorkoutUseCases workouts, IWorkoutExecut
     {
         var result = await workouts.AddExerciseAsync(id, new WorkoutExerciseInput(
             request.ExerciseId, request.Order, request.Sets, request.Repetitions,
-            request.RestSeconds!.Value, request.Observation), cancellationToken);
+            request.RestSeconds!.Value, request.Observation, request.SuggestedWeight), cancellationToken);
         return result.Status == WorkoutWriteStatus.Updated
             ? CreatedAtAction(nameof(Get), new { id }, result.Workout)
             : WriteResult(result);
@@ -111,7 +112,7 @@ public sealed class WorkoutsController(IWorkoutUseCases workouts, IWorkoutExecut
         int id, int workoutExerciseId, UpdateWorkoutExerciseRequest request, CancellationToken cancellationToken) =>
         WriteResult(await workouts.UpdateExerciseAsync(
             id, workoutExerciseId, request.Order, request.Sets, request.Repetitions,
-            request.RestSeconds!.Value, request.Observation, cancellationToken));
+            request.RestSeconds!.Value, request.Observation, request.SuggestedWeight, cancellationToken));
 
     [HttpDelete("{id:int}/exercises/{workoutExerciseId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

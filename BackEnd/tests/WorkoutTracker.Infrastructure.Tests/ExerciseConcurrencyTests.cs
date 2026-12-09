@@ -53,7 +53,7 @@ public sealed class ExerciseConcurrencyTests
         }
         Assert.Equal(ExerciseWriteStatus.InactiveMuscleGroup, (await create).Status);
         await using var verify = new WorkoutTrackerDbContext(options);
-        Assert.Empty(await verify.Exercises.ToListAsync());
+        Assert.Empty(await verify.Exercises.Where(exercise => exercise.UserId == user).ToListAsync());
     }
 
     private sealed class CurrentUser(Guid id) : ICurrentUser

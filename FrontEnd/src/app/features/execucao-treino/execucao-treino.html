@@ -24,8 +24,8 @@
 
     @if (currentExercise(); as current) {
       <section class="current-exercise" aria-labelledby="current-exercise-title">
-        <div class="current-heading"><div><p class="eyebrow">EXERCÍCIO ATUAL</p><h3 id="current-exercise-title">{{ current.exerciseName }}</h3><p>{{ current.exerciseDescription }}</p></div><img [src]="current.imageReference || '/assets/default-exercise.svg'" [alt]="'Imagem de ' + current.exerciseName"></div>
-        <div class="plan-summary"><span>Planejado: {{ current.plannedSets }} séries × {{ current.plannedRepetitions }} repetições</span><span>Descanso: {{ current.plannedRestSeconds }} segundos</span>@if (current.plannedObservation) { <p>{{ current.plannedObservation }}</p> }</div>
+        <div class="current-heading"><div><p class="eyebrow">EXERCÍCIO ATUAL</p><h3 id="current-exercise-title">{{ current.exerciseName }}</h3><p>{{ current.exerciseDescription }}</p></div><img [appExerciseImage]="current.imageReference" [alt]="'Imagem de ' + current.exerciseName"></div>
+        <div class="plan-summary"><span>Planejado: {{ current.plannedSets }} séries × {{ current.plannedRepetitions }} repetições</span><span>Descanso: {{ current.plannedRestSeconds }} segundos</span>@if (current.plannedWeight != null) { <span>Peso sugerido: {{ current.plannedWeight }} kg</span> }@if (current.plannedObservation) { <p>{{ current.plannedObservation }}</p> }</div>
 
         <div class="exercise-switcher" aria-label="Exercícios do treino">
           @for (exercise of run.exercises; track exercise.id) {

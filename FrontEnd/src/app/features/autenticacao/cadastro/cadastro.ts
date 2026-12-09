@@ -22,6 +22,7 @@ export class Cadastro implements OnInit {
   private readonly auth = inject(AuthService);
   readonly loading = signal(false);
   readonly success = signal(false);
+  readonly confirmationRequired = signal(true);
   readonly error = signal<'email-taken' | 'unexpected' | null>(null);
   readonly policy = signal<RegistrationPolicy | null>(null);
   readonly policyError = signal(false);
@@ -67,6 +68,7 @@ export class Cadastro implements OnInit {
         next: (result) => {
           if (result === 'email-taken') this.error.set('email-taken');
           else {
+            this.confirmationRequired.set(result === 'created');
             this.form.controls.password.reset();
             this.form.controls.confirmation.reset();
             this.success.set(true);

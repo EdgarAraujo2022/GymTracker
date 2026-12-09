@@ -19,6 +19,7 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
     public DbSet<WorkoutExecution> WorkoutExecutions => Set<WorkoutExecution>();
     public DbSet<WorkoutExecutionExercise> WorkoutExecutionExercises => Set<WorkoutExecutionExercise>();
     public DbSet<WorkoutExecutionSet> WorkoutExecutionSets => Set<WorkoutExecutionSet>();
+    public DbSet<CardioExecution> CardioExecutions => Set<CardioExecution>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -29,6 +30,9 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
             entity.HasKey(exercise => exercise.Id);
             entity.Property(exercise => exercise.Name).HasMaxLength(100).IsRequired();
             entity.Property(exercise => exercise.Description).HasMaxLength(500);
+            entity.HasIndex(exercise => exercise.UserId);
+            entity.HasOne<WorkoutTrackerUser>().WithMany().HasForeignKey(exercise => exercise.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasIndex(exercise => new { exercise.MuscleGroupId, exercise.IsActive });
             entity.HasOne(exercise => exercise.MuscleGroup).WithMany()
                 .HasForeignKey(exercise => exercise.MuscleGroupId).OnDelete(DeleteBehavior.Restrict);
@@ -81,10 +85,12 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
                 table.HasCheckConstraint("CK_WorkoutExercises_Order", "\"Order\" > 0");
                 table.HasCheckConstraint("CK_WorkoutExercises_Sets", "\"Sets\" > 0");
                 table.HasCheckConstraint("CK_WorkoutExercises_RestSeconds", "\"RestSeconds\" >= 0");
+                table.HasCheckConstraint("CK_WorkoutExercises_SuggestedWeight", "\"SuggestedWeight\" >= 0");
             });
             entity.HasKey(item => item.Id);
             entity.Property(item => item.Repetitions).HasMaxLength(20).IsRequired();
             entity.Property(item => item.Observation).HasMaxLength(500);
+            entity.Property(item => item.SuggestedWeight).HasPrecision(18, 2);
             entity.HasIndex(item => new { item.WorkoutId, item.Order }).IsUnique()
                 .HasFilter("NOT \"IsRemoved\"");
             entity.HasIndex(item => new { item.WorkoutId, item.ExerciseId }).IsUnique()
@@ -121,10 +127,13 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
                 table.HasCheckConstraint("CK_WorkoutExecutionExercises_PlannedSets", "\"PlannedSets\" > 0");
                 table.HasCheckConstraint(
                     "CK_WorkoutExecutionExercises_PlannedRestSeconds", "\"PlannedRestSeconds\" >= 0");
+                table.HasCheckConstraint(
+                    "CK_WorkoutExecutionExercises_PlannedWeight", "\"PlannedWeight\" >= 0");
             });
             entity.HasKey(item => item.Id);
             entity.Property(item => item.PlannedRepetitions).HasMaxLength(20).IsRequired();
             entity.Property(item => item.PlannedObservation).HasMaxLength(500);
+            entity.Property(item => item.PlannedWeight).HasPrecision(18, 2);
             entity.Property(item => item.ExerciseNameSnapshot).HasMaxLength(100).IsRequired();
             entity.Property(item => item.ExerciseDescriptionSnapshot).HasMaxLength(500);
             entity.HasIndex(item => new { item.WorkoutExecutionId, item.Order }).IsUnique();
@@ -148,6 +157,19 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
             entity.HasIndex(set => new { set.WorkoutExecutionExerciseId, set.Number }).IsUnique();
             entity.HasOne(set => set.WorkoutExecutionExercise).WithMany(item => item.Sets)
                 .HasForeignKey(set => set.WorkoutExecutionExerciseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CardioExecution>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.ExerciseName).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.ImageReference).HasMaxLength(2048);
+            entity.Property(item => item.DistanceKm).HasPrecision(10, 3);
+            entity.Property(item => item.Observation).HasMaxLength(500);
+            entity.HasIndex(item => item.UserId).IsUnique().HasFilter("\"FinishedAt\" IS NULL");
+            entity.HasIndex(item => new { item.UserId, item.FinishedAt });
+            entity.HasOne<WorkoutTrackerUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Exercise>().WithMany().HasForeignKey(item => item.ExerciseId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<WorkoutTrackerUser>(entity =>

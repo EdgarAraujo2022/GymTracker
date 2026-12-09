@@ -9,7 +9,8 @@ public sealed record WorkoutExerciseInput(
     int Sets,
     string Repetitions,
     int RestSeconds,
-    string? Observation);
+    string? Observation,
+    decimal? SuggestedWeight);
 
 /// <summary>Treino e configurações dos exercícios associados.</summary>
 public sealed record WorkoutResponse(
@@ -33,7 +34,8 @@ public sealed record WorkoutExerciseResponse(
     int Sets,
     string Repetitions,
     int RestSeconds,
-    string? Observation);
+    string? Observation,
+    decimal? SuggestedWeight);
 
 public enum WorkoutCreateStatus
 {
@@ -63,7 +65,7 @@ public interface IWorkoutUseCases
         int id, WorkoutExerciseInput exercise, CancellationToken cancellationToken);
     Task<WorkoutWriteResult> UpdateExerciseAsync(
         int id, int workoutExerciseId, int order, int sets, string repetitions, int restSeconds,
-        string? observation, CancellationToken cancellationToken);
+        string? observation, decimal? suggestedWeight, CancellationToken cancellationToken);
     Task<WorkoutWriteResult> RemoveExerciseAsync(
         int id, int workoutExerciseId, CancellationToken cancellationToken);
 }
@@ -119,7 +121,8 @@ public sealed class WorkoutService(IWorkoutRepository repository, ICurrentUser c
                     item.Sets,
                     item.Repetitions,
                     item.RestSeconds,
-                    item.Observation);
+                    item.Observation,
+                    item.SuggestedWeight);
             }).ToArray();
 
             var workout = Workout.Create(group, name, description, order, planned);
@@ -158,13 +161,14 @@ public sealed class WorkoutService(IWorkoutRepository repository, ICurrentUser c
                 return WorkoutWriteStatus.DuplicateOrder;
 
             workout.AddExercise(WorkoutExercise.Create(
-                exercise, input.Order, input.Sets, input.Repetitions, input.RestSeconds, input.Observation));
+                exercise, input.Order, input.Sets, input.Repetitions, input.RestSeconds, input.Observation,
+                input.SuggestedWeight));
             return WorkoutWriteStatus.Updated;
         }, cancellationToken);
 
     public Task<WorkoutWriteResult> UpdateExerciseAsync(
         int id, int workoutExerciseId, int order, int sets, string repetitions, int restSeconds,
-        string? observation, CancellationToken cancellationToken) =>
+        string? observation, decimal? suggestedWeight, CancellationToken cancellationToken) =>
         MutateAsync(id, workout =>
         {
             if (!workout.Exercises.Any(item => !item.IsRemoved && item.Id == workoutExerciseId))
@@ -172,7 +176,7 @@ public sealed class WorkoutService(IWorkoutRepository repository, ICurrentUser c
             if (workout.Exercises.Any(item => !item.IsRemoved && item.Id != workoutExerciseId && item.Order == order))
                 return Task.FromResult(WorkoutWriteStatus.DuplicateOrder);
 
-            workout.UpdateExercise(workoutExerciseId, order, sets, repetitions, restSeconds, observation);
+            workout.UpdateExercise(workoutExerciseId, order, sets, repetitions, restSeconds, observation, suggestedWeight);
             return Task.FromResult(WorkoutWriteStatus.Updated);
         }, cancellationToken);
 
@@ -210,6 +214,6 @@ public sealed class WorkoutService(IWorkoutRepository repository, ICurrentUser c
                 .Select(item => new WorkoutExerciseResponse(
                     item.Id, item.ExerciseId, item.Exercise.Name,
                     item.Exercise.Description, item.Exercise.ImageReference, item.Order,
-                    item.Sets, item.Repetitions, item.RestSeconds, item.Observation))
+                    item.Sets, item.Repetitions, item.RestSeconds, item.Observation, item.SuggestedWeight))
                 .ToList());
 }

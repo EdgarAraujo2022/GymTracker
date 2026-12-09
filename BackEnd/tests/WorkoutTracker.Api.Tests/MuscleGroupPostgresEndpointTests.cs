@@ -45,21 +45,45 @@ public sealed class MuscleGroupPostgresEndpointTests
         var issuer = factory.Services.GetRequiredService<ITokenIssuer>();
         a.DefaultRequestHeaders.Authorization = Token(issuer, userA);
         b.DefaultRequestHeaders.Authorization = Token(issuer, userB);
+        var defaults = (await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups"))!.Where(item => item.IsDefault).ToArray();
+        var defaultsB = (await b.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups"))!.Where(item => item.IsDefault).ToArray();
+        var images = new Dictionary<string, string>
+        {
+            ["Peito"] = "peito", ["Costas"] = "costa", ["Pernas"] = "perna",
+            ["Bíceps"] = "biceps", ["Tríceps"] = "triceps", ["Abdômen"] = "abdominal",
+            ["Ombros"] = "ombro", ["Alongamento"] = "alongamento", ["Cardio"] = "cardio"
+        };
+        Assert.Equal(9, defaults.Length);
+        foreach (var (name, image) in images)
+        {
+            var shared = Assert.Single(defaults, item => item.Name == name);
+            Assert.Equal($"/assets/img/grupo_muscular/{image}.png", shared.ImageReference);
+            Assert.Equal(shared.ImageReference, Assert.Single(defaultsB, item => item.Id == shared.Id).ImageReference);
+        }
+        foreach (var name in new[] { "Alongamento", "Cardio" })
+        {
+            var shared = Assert.Single(defaults, item => item.Name == name);
+            Assert.True(shared.IsActive);
+            Assert.Equal(HttpStatusCode.NotFound, (await a.PutAsJsonAsync($"/api/muscle-groups/{shared.Id}", new { name = "Mudança" })).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await b.PutAsJsonAsync($"/api/muscle-groups/{shared.Id}/active", new { isActive = false })).StatusCode);
+            Assert.Equal(HttpStatusCode.Created, (await a.PostAsJsonAsync("/api/exercises", new { muscleGroupId = shared.Id, name = "Exercício pessoal" })).StatusCode);
+        }
         var created = await a.PostAsJsonAsync("/api/muscle-groups", new { name = "Peito", userId = userB });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var group = (await created.Content.ReadFromJsonAsync<MuscleGroupResponse>())!;
-        Assert.Empty((await b.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups?includeInactive=true"))!);
+        Assert.Null(group.ImageReference);
+        Assert.DoesNotContain((await b.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups?includeInactive=true"))!, item => !item.IsDefault);
         Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync($"/api/muscle-groups/{group.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await b.PutAsJsonAsync($"/api/muscle-groups/{group.Id}", new { name = "Ataque" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await b.PutAsJsonAsync($"/api/muscle-groups/{group.Id}/active", new { isActive = false })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await a.PutAsJsonAsync($"/api/muscle-groups/{group.Id}", new { name = "Costas" })).StatusCode);
         Assert.Equal("Costas", (await a.GetFromJsonAsync<MuscleGroupResponse>($"/api/muscle-groups/{group.Id}"))!.Name);
         Assert.Equal(HttpStatusCode.OK, (await a.PutAsJsonAsync($"/api/muscle-groups/{group.Id}/active", new { isActive = false })).StatusCode);
-        Assert.Empty((await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups"))!);
-        Assert.Single((await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups?includeInactive=true"))!);
+        Assert.DoesNotContain((await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups"))!, item => !item.IsDefault);
+        Assert.Single((await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups?includeInactive=true"))!, item => !item.IsDefault);
         Assert.Equal(HttpStatusCode.NotFound, (await b.PutAsJsonAsync($"/api/muscle-groups/{group.Id}/active", new { isActive = true })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await a.PutAsJsonAsync($"/api/muscle-groups/{group.Id}/active", new { isActive = true })).StatusCode);
-        Assert.Single((await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups"))!);
+        Assert.Single((await a.GetFromJsonAsync<MuscleGroupResponse[]>("/api/muscle-groups"))!, item => !item.IsDefault);
     }
 
     private static AuthenticationHeaderValue Token(ITokenIssuer issuer, Guid userId)
@@ -69,12 +93,13 @@ public sealed class MuscleGroupPostgresEndpointTests
     }
 }
 
-internal sealed class MuscleGroupPostgresApiFactory(string connectionString) : WebApplicationFactory<Program>
+internal sealed class MuscleGroupPostgresApiFactory(string connectionString, string? imagePath = null) : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
+        if (imagePath is not null) builder.UseSetting("ExerciseImages:Path", imagePath);
         builder.UseSetting("Jwt:Issuer", "WorkoutTracker.Api.Tests");
         builder.UseSetting("Jwt:Audience", "WorkoutTracker.Api.Tests");
         builder.UseSetting("Jwt:SigningKey", Convert.ToBase64String(Encoding.UTF8.GetBytes("test-signing-key-for-integration-only-32-bytes")));

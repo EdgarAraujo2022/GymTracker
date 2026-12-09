@@ -69,7 +69,7 @@ describe('Navegação autenticada', () => {
     expect(harness.routeNativeElement?.textContent).not.toContain('Demonstração');
     expect(harness.routeNativeElement?.querySelector('.workout-item')?.getAttribute('href')).toBe('/execucao/31');
     expect(harness.routeNativeElement?.textContent).toContain('6 treinos ativos');
-    expect(harness.routeNativeElement?.textContent).toContain('calendário em UTC');
+    expect(harness.routeNativeElement?.querySelector('#calendar-title')?.textContent).toContain('Calendário');
     expect(element.querySelector('[aria-label="Administrar treinos"]')?.getAttribute('href')).toBe('/grupos-treino/1/treinos');
     expect(element.querySelector('select')).toBeNull();
     expect(element.querySelector('[aria-label="Trocar grupo de treino"]')?.getAttribute('aria-expanded')).toBe('false');
@@ -140,25 +140,43 @@ describe('Navegação autenticada', () => {
     http.verify({ ignoreCancelled: true });
   });
 
-  it('orienta a gerenciar grupos quando não há outro grupo ativo para escolher', async () => {
+  it('informa quando não há outro grupo ativo para escolher', async () => {
     const { harness, http, element } = await openHome();
     element.querySelector<HTMLButtonElement>('[aria-label="Trocar grupo de treino"]')!.click();
     harness.detectChanges();
     expect(element.querySelector('#group-switcher')?.textContent).toContain('Não há outros grupos ativos.');
-    expect(element.querySelector('#group-switcher a')?.getAttribute('href')).toBe('/grupos-treino');
+    expect(element.querySelector('#group-switcher a')).toBeNull();
     expect(element.querySelector('select')).toBeNull();
     expect(element.querySelector('.group-switch-actions .apply')).toBeNull();
     http.expectNone(request => request.method === 'PUT');
     http.verify({ ignoreCancelled: true });
   });
 
-  async function openHome(groups = TEST_GROUPS) {
+  it('distingue treino e cardio no calendário mesmo com IDs iguais', async () => {
+    const now = new Date();
+    const completedAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 15, 10)).toISOString();
+    const response = { ...TEST_HOME, calendar: [
+      { executionId: 7, workoutName: 'Treino A', completedAt, type: 'Workout' as const },
+      { executionId: 7, workoutName: 'Esteira', completedAt, type: 'Cardio' as const },
+    ] };
+    const { harness, http, element } = await openHome(TEST_GROUPS, response);
+    const day = [...element.querySelectorAll<HTMLButtonElement>('.days button')].find(button => button.textContent?.trim() === '15')!;
+    day.click();
+    harness.detectChanges();
+    const links = [...element.querySelectorAll<HTMLAnchorElement>('.day-activities a')];
+    expect(links.map(link => link.getAttribute('href'))).toEqual(['/execucao/7', '/cardio/7']);
+    expect(links[0].textContent).toContain('Treino: Treino A');
+    expect(links[1].textContent).toContain('Cardio: Esteira');
+    http.verify({ ignoreCancelled: true });
+  });
+
+  async function openHome(groups = TEST_GROUPS, response = TEST_HOME) {
     await firstValueFrom(TestBed.inject(AuthService).login('teste@workouttracker.local', 'teste'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/home');
     const http = TestBed.inject(HttpTestingController);
     http.match('/api/workout-groups').forEach(request => request.flush(groups));
-    http.expectOne(request => request.url.startsWith('/api/home?')).flush(TEST_HOME);
+    http.expectOne(request => request.url.startsWith('/api/home?')).flush(response);
     harness.fixture.detectChanges();
     return { harness, http, element: harness.routeNativeElement as HTMLElement };
   }

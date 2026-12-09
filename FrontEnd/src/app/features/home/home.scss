@@ -1,7 +1,8 @@
 :host { display: block; }
 .home { max-width: 1200px; margin: auto; padding: 34px 32px 64px; }
 .section-heading, .group-details { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.page-heading { margin-bottom: 32px; }
+.page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
+.cardio-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 4px; background: #056d5e; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
 .demo-notice { margin: 0 0 24px; padding: 14px; border-left: 3px solid #e7ae63; background: #fff8ed; color: #59452e; font-size: 13px; }
 .eyebrow { margin: 0 0 7px; color: #056d5e; font-size: 10px; font-weight: 700; }
 h2, h3, h4, p { margin: 0; }
@@ -57,9 +58,13 @@ select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #ccd7d2; 
 .days button { position: relative; width: 100%; height: 40px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #31483e; font-size: 13px; }
 .days button.today { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .days button.selected { background: #e4f2eb; color: #005348; }
-.days button.has-activity::after { position: absolute; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: #168267; content: ''; }
+.days button.has-workout::after, .days button.has-cardio::before { position: absolute; bottom: 3px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: #168267; content: ''; }
+.days button.has-cardio::before { background: #bd6a35; }
+.days button.has-workout.has-cardio::after { left: calc(50% - 7px); }
+.days button.has-workout.has-cardio::before { left: calc(50% + 1px); }
 .calendar-legend { display: flex; align-items: center; gap: 7px; margin-top: 15px; color: #71837a; font-size: 11px; }
 .calendar-legend span { width: 7px; height: 7px; border-radius: 50%; background: #168267; }
+.calendar-legend .cardio-dot { margin-left: 8px; background: #bd6a35; }
 .day-activities { padding-top: 18px; }
 .day-activities h4 { font-size: 15px; }
 .day-activities p { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #dce5de; color: #61736e; font-size: 13px; }

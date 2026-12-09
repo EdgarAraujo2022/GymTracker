@@ -22,7 +22,7 @@
   }
 
   <section class="groups-section" aria-labelledby="groups-title">
-    <div class="section-heading"><h3 id="groups-title">Seus grupos musculares</h3><span>{{ data.userGroups().length }} {{ data.userGroups().length === 1 ? 'grupo' : 'grupos' }}</span></div>
+    <div class="section-heading"><h3 id="groups-title">Grupos musculares disponíveis</h3><span>{{ data.userGroups().length }} {{ data.userGroups().length === 1 ? 'grupo' : 'grupos' }}</span></div>
     @if (data.loading() || data.error()) {
     } @else if (data.userGroups().length) {
       <div class="group-list">
@@ -33,9 +33,14 @@
               <div class="card-content">
                 <div class="card-heading">
                   <h4>{{ group.name }}</h4>
-                  <span class="status-badge" [class.status-inactive]="!group.active"><span class="status-dot" aria-hidden="true"></span>{{ group.active ? 'Ativo' : 'Inativo' }}</span>
+                  <div class="card-badges">
+                    @if (!group.isDefault || !group.active) { <span class="status-badge" [class.status-inactive]="!group.active"><span class="status-dot" aria-hidden="true"></span>{{ group.active ? 'Ativo' : 'Inativo' }}</span> }
+                    @if (group.isDefault) { <span class="default-badge">Padrão</span> }
+                  </div>
                 </div>
-                <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar grupo muscular" title="Editar grupo muscular" (click)="editGroup(group)"><span aria-hidden="true">✎</span><span>Editar</span></button>
+                @if (!group.isDefault) {
+                  <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar grupo muscular" title="Editar grupo muscular" (click)="editGroup(group)"><span aria-hidden="true">✎</span><span>Editar</span></button>
+                }
               </div>
             </article>
             @if (formVisible() && editingId() === group.id) {

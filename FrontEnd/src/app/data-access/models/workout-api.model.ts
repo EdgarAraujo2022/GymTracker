@@ -4,6 +4,7 @@ export interface WorkoutPrescription {
   repetitions: string;
   restSeconds: number;
   observation: string | null;
+  suggestedWeight: number | null;
 }
 
 export interface WorkoutExerciseResponse extends WorkoutPrescription {
@@ -50,6 +51,7 @@ export interface ExecutionExerciseResponse {
   plannedRepetitions: string;
   plannedRestSeconds: number;
   plannedObservation: string | null;
+  plannedWeight: number | null;
   sets: WorkoutSetResponse[];
 }
 
@@ -81,6 +83,6 @@ export interface HomeResponse {
     id: number; name: string; description: string | null; order: number; exerciseCount: number;
     isCompleted: boolean; latestCompletion: string | null; isInProgress: boolean; activeExecutionId: number | null;
   }[];
-  calendar: { executionId: number; workoutName: string; completedAt: string }[];
+  calendar: { executionId: number; workoutName: string; completedAt: string; type?: 'Workout' | 'Cardio' }[];
   canResetCycle: boolean;
 }

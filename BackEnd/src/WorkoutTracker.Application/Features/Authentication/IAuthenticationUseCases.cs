@@ -35,7 +35,7 @@ public enum RegistrationStatus
     ValidationFailed
 }
 
-public sealed record RegistrationResult(RegistrationStatus Status, IReadOnlyList<string> Errors);
+public sealed record RegistrationResult(RegistrationStatus Status, IReadOnlyList<string> Errors, bool EmailConfirmationRequired = true);
 
 public sealed record AuthenticatedSession(
     AccountRecord Account,

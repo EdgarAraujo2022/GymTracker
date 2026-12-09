@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Testcontainers.PostgreSql;
 using WorkoutTracker.Application.Abstractions;
+using WorkoutTracker.Application.Features.Authentication;
 using WorkoutTracker.Infrastructure.Authentication;
 using WorkoutTracker.Infrastructure.Identity;
 using WorkoutTracker.Infrastructure.Persistence;
@@ -68,6 +69,45 @@ public sealed class RefreshSessionTests
         Assert.Null(result);
     }
 
+    [Fact]
+    public async Task UnverifiedMode_AllowsActivityAndRotation_ThenRevokesWhenDisabled()
+    {
+        var fixture = await CreateFixtureAsync();
+        await using var postgres = fixture.Postgres;
+        await using var dbContext = fixture.DbContext;
+        var userId = await AddConfirmedUserAsync(dbContext, fixture.Clock.UtcNow);
+        var user = await dbContext.Users.SingleAsync(user => user.Id == userId);
+        user.EmailConfirmed = false;
+        await dbContext.SaveChangesAsync();
+        var enabled = fixture.CreateService(allowUnverifiedEmail: true);
+        var grant = await enabled.CreateAsync(userId, null, null, CancellationToken.None);
+
+        Assert.True(await enabled.TouchAsync(grant.SessionId, CancellationToken.None));
+        var rotated = await enabled.RotateAsync(grant.RefreshToken, null, null, CancellationToken.None);
+        Assert.NotNull(rotated);
+
+        var disabled = fixture.CreateService();
+        Assert.False(await disabled.TouchAsync(grant.SessionId, CancellationToken.None));
+        Assert.Null(await disabled.RotateAsync(rotated.RefreshToken, null, null, CancellationToken.None));
+        Assert.NotNull((await dbContext.RefreshSessions.SingleAsync()).RevokedAt);
+    }
+
+    [Fact]
+    public async Task RotateAsync_RevokesUnverifiedSessionWhenModeDisabled()
+    {
+        var fixture = await CreateFixtureAsync();
+        await using var postgres = fixture.Postgres;
+        await using var dbContext = fixture.DbContext;
+        var userId = await AddConfirmedUserAsync(dbContext, fixture.Clock.UtcNow);
+        var user = await dbContext.Users.SingleAsync(user => user.Id == userId);
+        user.EmailConfirmed = false;
+        await dbContext.SaveChangesAsync();
+        var grant = await fixture.CreateService(true).CreateAsync(userId, null, null, CancellationToken.None);
+
+        Assert.Null(await fixture.CreateService().RotateAsync(grant.RefreshToken, null, null, CancellationToken.None));
+        Assert.NotNull((await dbContext.RefreshSessions.SingleAsync()).RevokedAt);
+    }
+
     private static async Task<Fixture> CreateFixtureAsync()
     {
         var postgres = new PostgreSqlBuilder("postgres:16-alpine")
@@ -112,10 +152,11 @@ public sealed class RefreshSessionTests
 
     private sealed record Fixture(PostgreSqlContainer Postgres, WorkoutTrackerDbContext DbContext, MutableClock Clock)
     {
-        public RefreshSessionService CreateService() => new(
+        public RefreshSessionService CreateService(bool allowUnverifiedEmail = false) => new(
             DbContext,
             Clock,
-            Options.Create(new SessionOptions { IdleTimeoutMinutes = 120, AbsoluteLifetimeDays = 30 }));
+            Options.Create(new SessionOptions { IdleTimeoutMinutes = 120, AbsoluteLifetimeDays = 30 }),
+            new AuthenticationPolicy(allowUnverifiedEmail));
     }
 
     private sealed class MutableClock(DateTimeOffset utcNow) : IClock

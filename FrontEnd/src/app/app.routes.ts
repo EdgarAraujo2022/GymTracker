@@ -33,6 +33,14 @@ export const routes: Routes = [
 				loadComponent: () => import('./features/home/home').then((module) => module.Home),
 			},
 			{
+				path: 'cardio',
+				loadComponent: () => import('./features/cardio/cardio').then((module) => module.Cardio),
+			},
+			{
+				path: 'cardio/:id',
+				loadComponent: () => import('./features/cardio/cardio').then((module) => module.Cardio),
+			},
+			{
 				path: 'grupos-treino',
 				loadComponent: () => import('./features/grupos-treino/grupos-treino').then((module) => module.GruposTreino),
 			},

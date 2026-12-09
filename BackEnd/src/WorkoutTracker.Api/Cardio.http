@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:5225
+@token = cole-o-token-aqui
+@exerciseId = 1
+@id = 1
+
+### Exercícios disponíveis
+GET {{baseUrl}}/api/cardio/exercises
+Authorization: Bearer {{token}}
+
+### Atividade em andamento
+GET {{baseUrl}}/api/cardio/active
+Authorization: Bearer {{token}}
+
+### Detalhes
+GET {{baseUrl}}/api/cardio/{{id}}
+Authorization: Bearer {{token}}
+
+### Iniciar
+POST {{baseUrl}}/api/cardio
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"exerciseId": {{exerciseId}}}
+
+### Registro manual
+POST {{baseUrl}}/api/cardio/manual
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"exerciseId": {{exerciseId}}, "durationSeconds": 1200, "distanceKm": 3.5, "observation": null}
+
+### Pausar
+POST {{baseUrl}}/api/cardio/{{id}}/pause
+Authorization: Bearer {{token}}
+
+### Retomar
+POST {{baseUrl}}/api/cardio/{{id}}/resume
+Authorization: Bearer {{token}}
+
+### Finalizar
+POST {{baseUrl}}/api/cardio/{{id}}/finish
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"distanceKm": 3.5, "observation": null}
+
+### Descartar atividade não finalizada
+DELETE {{baseUrl}}/api/cardio/{{id}}
+Authorization: Bearer {{token}}

@@ -18,10 +18,27 @@ describe('GruposMusculares', () => {
     fixture = TestBed.createComponent(GruposMusculares);
     http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
-    http.expectOne('/api/muscle-groups?includeInactive=true').flush([group]);
+    http.expectOne('/api/muscle-groups?includeInactive=true').flush([
+      group,
+      { ...group, id: 2, name: 'Costas', imageReference: '/assets/img/grupo_muscular/costa.png', isDefault: true },
+      { ...group, id: 3, name: 'Antigo', isActive: false, isDefault: true },
+    ]);
     fixture.detectChanges();
   });
   afterEach(() => http.verify());
+
+  it('identifica o grupo padrão sem oferecer edição', () => {
+    const cards = fixture.nativeElement.querySelectorAll('.group-card');
+    expect(cards[1].querySelector('.card-heading .default-badge')?.textContent).toContain('Padrão');
+    expect(cards[1].querySelector('.status-badge')).toBeNull();
+    expect(cards[1].querySelector('img')?.getAttribute('src')).toBe('/assets/img/grupo_muscular/costa.png');
+    expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/assets/default-muscle-group.svg');
+    expect(cards[0].querySelector('.status-badge')?.textContent).toContain('Ativo');
+    expect(cards[2].querySelector('.default-badge')?.textContent).toContain('Padrão');
+    expect(cards[2].querySelector('.status-badge')?.textContent).toContain('Inativo');
+    expect(cards[1].querySelector('button')).toBeNull();
+    expect(cards[0].querySelector('button')).not.toBeNull();
+  });
 
   it('valida nome e informa a indisponibilidade de imagens', () => {
     const component = fixture.componentInstance;

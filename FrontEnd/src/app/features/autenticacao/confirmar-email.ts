@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -17,7 +18,7 @@ export class ConfirmarEmail implements OnInit {
   readonly state = signal<'loading' | 'confirmed' | 'invalid'>('loading');
   readonly resending = signal(false);
   readonly resendSent = signal(false);
-  readonly resendError = signal(false);
+  readonly resendError = signal<'unavailable' | 'unexpected' | null>(null);
   readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
   });
@@ -38,7 +39,7 @@ export class ConfirmarEmail implements OnInit {
 
   resend(): void {
     if (this.resending()) return;
-    this.resendError.set(false);
+    this.resendError.set(null);
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
 
@@ -47,7 +48,7 @@ export class ConfirmarEmail implements OnInit {
       .pipe(finalize(() => this.resending.set(false)))
       .subscribe({
         next: () => this.resendSent.set(true),
-        error: () => this.resendError.set(true),
+        error: (error: unknown) => this.resendError.set(error instanceof HttpErrorResponse && error.status === 503 ? 'unavailable' : 'unexpected'),
       });
   }
 }

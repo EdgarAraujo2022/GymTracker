@@ -2,6 +2,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace WorkoutTracker.Api.Contracts;
 
+internal sealed class WeightPrecisionAttribute : ValidationAttribute
+{
+    public override bool IsValid(object? value) =>
+        value is null || value is decimal weight && decimal.Round(weight, 2) == weight;
+}
+
 /// <summary>Dados para criar um treino e seus exercícios planejados.</summary>
 public sealed record CreateWorkoutRequest
 {
@@ -41,6 +47,11 @@ public sealed record CreateWorkoutExerciseRequest
 
     [StringLength(500)]
     public string? Observation { get; init; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+    [WeightPrecision(ErrorMessage = "O peso sugerido deve ter no máximo duas casas decimais.")]
+    public decimal? SuggestedWeight { get; init; }
 }
 
 /// <summary>Dados cadastrais editáveis de um treino, mantendo seu grupo original.</summary>
@@ -80,6 +91,11 @@ public sealed record UpdateWorkoutExerciseRequest
 
     [StringLength(500)]
     public string? Observation { get; init; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99",
+        ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+    [WeightPrecision(ErrorMessage = "O peso sugerido deve ter no máximo duas casas decimais.")]
+    public decimal? SuggestedWeight { get; init; }
 }
 
 /// <summary>Identifica o treino a iniciar.</summary>

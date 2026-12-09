@@ -33,7 +33,7 @@ public sealed class WorkoutRepository(WorkoutTrackerDbContext db) : IWorkoutRepo
     {
         var ids = exerciseIds.ToArray();
         return await db.Exercises.FromSqlInterpolated(
-                $"SELECT exercise.* FROM \"Exercises\" AS exercise JOIN \"MuscleGroups\" AS muscle_group ON muscle_group.\"Id\" = exercise.\"MuscleGroupId\" WHERE exercise.\"Id\" = ANY({ids}) AND muscle_group.\"UserId\" = {userId} FOR SHARE OF exercise")
+                $"SELECT exercise.* FROM \"Exercises\" AS exercise WHERE exercise.\"Id\" = ANY({ids}) AND (exercise.\"UserId\" IS NULL OR exercise.\"UserId\" = {userId}) FOR SHARE OF exercise")
             .ToListAsync(cancellationToken);
     }
 

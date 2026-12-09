@@ -28,6 +28,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "src/assets/img/treino",
+                "output": "assets/img/treino"
+              },
+              {
+                "glob": "**/*",
+                "input": "src/assets/img/grupo_muscular",
+                "output": "assets/img/grupo_muscular"
               }
             ],
             "styles": [

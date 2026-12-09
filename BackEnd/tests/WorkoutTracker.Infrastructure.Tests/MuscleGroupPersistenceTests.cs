@@ -48,17 +48,17 @@ public sealed class MuscleGroupPersistenceTests
         await using (var context = new WorkoutTrackerDbContext(options))
         {
             var service = Service(context, userA);
-            var active = Assert.Single(await service.ListAsync(false, CancellationToken.None));
+            var active = Assert.Single(await service.ListAsync(false, CancellationToken.None), item => !item.IsDefault);
             Assert.Equal("Costas", active.Name);
             Assert.Equal("Alterado", active.Description);
-            Assert.Equal(2, (await service.ListAsync(true, CancellationToken.None)).Count);
+            Assert.Equal(2, (await service.ListAsync(true, CancellationToken.None)).Count(item => !item.IsDefault));
             Assert.False((await service.GetAsync(second.Id, CancellationToken.None))!.IsActive);
         }
         await using (var context = new WorkoutTrackerDbContext(options))
         {
             var service = Service(context, userB);
             var own = await service.CreateAsync("Peito", null, CancellationToken.None);
-            Assert.Single(await service.ListAsync(true, CancellationToken.None));
+            Assert.Single(await service.ListAsync(true, CancellationToken.None), item => !item.IsDefault);
             Assert.Null(await service.GetAsync(first.Id, CancellationToken.None));
             Assert.Null(await service.GetAsync(second.Id, CancellationToken.None));
             Assert.Null(await service.UpdateAsync(first.Id, "Ataque", null, CancellationToken.None));
@@ -71,7 +71,7 @@ public sealed class MuscleGroupPersistenceTests
             var service = Service(context, userA);
             Assert.True((await service.GetAsync(first.Id, CancellationToken.None))!.IsActive);
             Assert.True((await service.SetActiveAsync(second.Id, true, CancellationToken.None))!.IsActive);
-            Assert.Equal(2, (await service.ListAsync(false, CancellationToken.None)).Count);
+            Assert.Equal(2, (await service.ListAsync(false, CancellationToken.None)).Count(item => !item.IsDefault));
         }
     }
 

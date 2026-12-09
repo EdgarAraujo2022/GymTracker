@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:5225
+
+### Inicia a tentativa; o cookie recebido precisa ser mantido para a próxima requisição.
+GET {{baseUrl}}/api/auth/google/challenge
+
+### Credencial inválida: resposta 400. Credenciais reais vêm do botão Google no navegador.
+POST {{baseUrl}}/api/auth/google
+Content-Type: application/json
+Origin: http://localhost:4200
+
+{
+  "credential": "invalid",
+  "termsAccepted": false
+}

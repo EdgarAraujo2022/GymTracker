@@ -11,8 +11,9 @@ interface MuscleGroupResponse {
   description: string | null;
   isActive: boolean;
   imageReference: string | null;
+  isDefault: boolean;
 }
-export type MuscleGroup = Omit<GrupoMuscular, 'userId'>;
+export type MuscleGroup = Omit<GrupoMuscular, 'userId'> & { isDefault: boolean };
 const url = '/api/muscle-groups';
 
 @Injectable({ providedIn: 'root' })
@@ -20,7 +21,7 @@ export class GruposMuscularesDataService {
   private readonly http = inject(HttpClient);
   private readonly collection = new OwnedApiCollection<MuscleGroupResponse, MuscleGroup>(
     this.http, inject(AuthService), `${url}?includeInactive=true`,
-    group => ({ id: group.id, name: group.name, description: group.description ?? '', active: group.isActive, photo: null }),
+    group => ({ id: group.id, name: group.name, description: group.description ?? '', active: group.isActive, photo: group.imageReference, isDefault: group.isDefault }),
   );
   readonly userGroups = this.collection.items;
   readonly availableGroups = computed(() => this.userGroups().filter(group => group.active));

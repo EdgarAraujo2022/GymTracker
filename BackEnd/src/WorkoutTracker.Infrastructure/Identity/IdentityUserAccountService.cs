@@ -84,7 +84,8 @@ public sealed class IdentityUserAccountService(
     public async Task<string?> GeneratePasswordResetTokenAsync(string email, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(email.Trim());
-        return user is null || !user.IsActive ? null : await userManager.GeneratePasswordResetTokenAsync(user);
+        return user is null || !user.IsActive || !await userManager.HasPasswordAsync(user)
+            ? null : await userManager.GeneratePasswordResetTokenAsync(user);
     }
 
     public async Task<IdentityOperation> ResetPasswordAsync(
@@ -94,7 +95,7 @@ public sealed class IdentityUserAccountService(
         CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(email.Trim());
-        if (user is null || !user.IsActive)
+        if (user is null || !user.IsActive || !await userManager.HasPasswordAsync(user))
         {
             return IdentityOperation.Failure("InvalidOrExpiredToken");
         }

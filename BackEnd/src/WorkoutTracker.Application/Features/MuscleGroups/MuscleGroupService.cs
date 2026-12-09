@@ -4,7 +4,7 @@ using WorkoutTracker.Domain.Entities;
 namespace WorkoutTracker.Application.Features.MuscleGroups;
 
 /// <summary>Dados de um grupo muscular do usuário autenticado.</summary>
-public sealed record MuscleGroupResponse(int Id, string Name, string? Description, bool IsActive, string? ImageReference);
+public sealed record MuscleGroupResponse(int Id, string Name, string? Description, bool IsActive, string? ImageReference, bool IsDefault);
 
 public interface IMuscleGroupUseCases
 {
@@ -46,12 +46,12 @@ public sealed class MuscleGroupService(IMuscleGroupRepository repository, ICurre
     private async Task<MuscleGroupResponse?> MutateAsync(int id, Action<MuscleGroup> change, CancellationToken cancellationToken)
     {
         var group = await repository.FindAsync(UserId, id, cancellationToken);
-        if (group is null) return null;
+        if (group is null || group.UserId != UserId) return null;
         change(group);
         await repository.SaveAsync(cancellationToken);
         return Map(group);
     }
 
     private static MuscleGroupResponse Map(MuscleGroup group) =>
-        new(group.Id, group.Name, group.Description, group.IsActive, group.ImageReference);
+        new(group.Id, group.Name, group.Description, group.IsActive, group.ImageReference, group.UserId is null);
 }

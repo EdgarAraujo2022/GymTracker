@@ -65,6 +65,27 @@ describe('Execução persistida', () => {
     expect(page.feedback()).toContain('Não foi possível salvar');
   });
 
+  it('mostra a sugestão preservada sem preencher a carga de uma nova série', () => {
+    page.reload();
+    harness.detectChanges();
+    const execution = { ...TEST_EXECUTION, exercises: [{ ...TEST_EXECUTION.exercises[0], plannedWeight: 50.5 }] };
+    http.expectOne('/api/workout-executions/31').flush(execution);
+    harness.detectChanges();
+    http.match('/api/exercises/11/history').forEach(request => request.flush([]));
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('.plan-summary')?.textContent).toContain('Peso sugerido: 50.5 kg');
+    page.beginSet(execution.exercises[0], 1);
+    harness.detectChanges();
+    expect(page.form.controls.weightKg.value).toBe('');
+    expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('[formcontrolname="weightKg"]')?.value).toBe('');
+    page.form.setValue({ weightKg: '45', repetitions: '10', observation: '' });
+    page.recordSet();
+    const request = http.expectOne('/api/workout-executions/31/exercises/41/sets/1');
+    expect(request.request.body.load).toBe(45);
+    request.flush(execution);
+    expect(page.execution()?.exercises[0].plannedWeight).toBe(50.5);
+  });
+
   it('apresenta execução concluída somente para consulta', () => {
     page.reload();
     harness.detectChanges();

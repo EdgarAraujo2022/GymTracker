@@ -15,7 +15,7 @@ describe('Cadastro', () => {
       imports: [Cadastro],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { ...auth, registrationPolicy: () => of({ terms: 'draft-1', privacyPolicy: 'draft-1' }) } },
+        { provide: AuthService, useValue: { ...auth, registrationPolicy: () => of({ terms: 'draft-1', privacyPolicy: 'draft-1', emailConfirmationRequired: true }) } },
       ],
     }).compileComponents();
   });
@@ -102,5 +102,16 @@ describe('Cadastro', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Não foi possível concluir o cadastro.');
     expect(fixture.componentInstance.success()).toBe(false);
+  });
+
+  it('informa que pode entrar e que a recuperação está indisponível', () => {
+    auth.register.mockReturnValue(of('created-without-confirmation'));
+    const fixture = TestBed.createComponent(Cadastro);
+    fixture.detectChanges();
+    fixture.componentInstance.form.setValue(validAccount);
+    fixture.componentInstance.submit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Você já pode entrar');
+    expect(fixture.nativeElement.textContent).toContain('recuperação de senha por e-mail está temporariamente indisponível');
   });
 });

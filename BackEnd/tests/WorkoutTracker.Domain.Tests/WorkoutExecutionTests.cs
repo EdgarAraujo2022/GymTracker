@@ -8,7 +8,7 @@ public sealed class WorkoutExecutionTests
     public void Execution_SnapshotsPlanAndAllowsExtraOrUpdatedRealSets()
     {
         var group = WorkoutGroup.Create(Guid.NewGuid(), "Grupo", null);
-        var exercise = Exercise.Create(1, "Supino", "Descrição");
+        var exercise = Exercise.Create(group.UserId, 1, "Supino", "Descrição");
         var workoutExercise = WorkoutExercise.Create(exercise, 1, 3, "8-10", 60, "Controlar");
         var workout = Workout.Create(group, "Treino A", null, 1, [workoutExercise]);
         var startedAt = new DateTimeOffset(2026, 12, 2, 8, 0, 0, TimeSpan.Zero);
@@ -40,7 +40,7 @@ public sealed class WorkoutExecutionTests
     public void CompletedExecution_RejectsFurtherChangesAndCannotFinishTwice()
     {
         var group = WorkoutGroup.Create(Guid.NewGuid(), "Grupo", null);
-        var exercise = Exercise.Create(1, "Supino", null);
+        var exercise = Exercise.Create(group.UserId, 1, "Supino", null);
         var workout = Workout.Create(
             group,
             "Treino A",
@@ -60,18 +60,20 @@ public sealed class WorkoutExecutionTests
     public void CompositionChanges_PreserveActiveSnapshotAndKeepRemovedAssociations()
     {
         var group = WorkoutGroup.Create(Guid.NewGuid(), "Grupo", null);
-        var exercise = Exercise.Create(1, "Supino", null);
-        var planned = WorkoutExercise.Create(exercise, 1, 3, "8-10", 60, "Original");
+        var exercise = Exercise.Create(group.UserId, 1, "Supino", null);
+        var planned = WorkoutExercise.Create(exercise, 1, 3, "8-10", 60, "Original", 50.5m);
         var workout = Workout.Create(group, "Treino A", null, 1, [planned]);
         var execution = WorkoutExecution.Start(workout, DateTimeOffset.UtcNow);
 
-        workout.UpdateExercise(planned.Id, 2, 5, "12", 90, "Novo");
+        workout.UpdateExercise(planned.Id, 2, 5, "12", 90, "Novo", 75m);
         var snapshot = Assert.Single(execution.Exercises);
         Assert.Equal(1, snapshot.Order);
         Assert.Equal(3, snapshot.PlannedSets);
         Assert.Equal("8-10", snapshot.PlannedRepetitions);
         Assert.Equal(60, snapshot.PlannedRestSeconds);
         Assert.Equal("Original", snapshot.PlannedObservation);
+        Assert.Equal(50.5m, snapshot.PlannedWeight);
+        Assert.Equal(75m, planned.SuggestedWeight);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             workout.UpdateExercise(planned.Id, 1, 0, "12", 90, null));
@@ -93,5 +95,19 @@ public sealed class WorkoutExecutionTests
         execution.RecordSet(snapshot.Id, 1, 20, 10, null, DateTimeOffset.UtcNow);
         execution.Finish(DateTimeOffset.UtcNow);
         Assert.Single(snapshot.Sets);
+    }
+
+    [Fact]
+    public void SuggestedWeight_AllowsMissingAndZeroButRejectsInvalidValues()
+    {
+        var exercise = Exercise.Create(Guid.NewGuid(), 1, "Supino", null);
+        Assert.Null(WorkoutExercise.Create(exercise, 1, 1, "10", 0, null).SuggestedWeight);
+        Assert.Equal(0m, WorkoutExercise.Create(exercise, 1, 1, "10", 0, null, 0).SuggestedWeight);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            WorkoutExercise.Create(exercise, 1, 1, "10", 0, null, -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            WorkoutExercise.Create(exercise, 1, 1, "10", 0, null, 1.234m));
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            WorkoutExercise.Create(exercise, 1, 1, "10", 0, null, 10000000000000000m));
     }
 }

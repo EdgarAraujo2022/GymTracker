@@ -3,12 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using WorkoutTracker.Application.Abstractions;
+using WorkoutTracker.Application.Features.Authentication;
 using WorkoutTracker.Application.Features.Exercises;
 using WorkoutTracker.Application.Features.MuscleGroups;
 using WorkoutTracker.Application.Features.WorkoutGroups;
 using WorkoutTracker.Application.Features.Workouts;
 using WorkoutTracker.Application.Features.WorkoutExecution;
 using WorkoutTracker.Application.Features.Home;
+using WorkoutTracker.Application.Features.Cardio;
 using WorkoutTracker.Infrastructure.Authentication;
 using WorkoutTracker.Infrastructure.Identity;
 using WorkoutTracker.Infrastructure.Persistence;
@@ -33,10 +35,17 @@ public static class DependencyInjection
             connectionString,
             postgres => postgres.MigrationsAssembly(typeof(WorkoutTrackerDbContext).Assembly.FullName)));
 
+        var authenticationPolicy = new AuthenticationPolicy(
+            configuration.GetValue<bool>("Authentication:AllowUnverifiedEmail"));
+        services.AddSingleton(authenticationPolicy);
+        services.AddSingleton(new GoogleAuthenticationOptions(configuration["Authentication:Google:ClientId"]));
+        services.AddScoped<IGoogleTokenVerifier, GoogleTokenVerifier>();
+        services.AddScoped<IGoogleAccountStore, GoogleAccountStore>();
+        services.AddScoped<IGoogleAuthentication, GoogleAuthentication>();
         services.AddIdentityCore<WorkoutTrackerUser>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                options.SignIn.RequireConfirmedEmail = true;
+                options.SignIn.RequireConfirmedEmail = !authenticationPolicy.AllowUnverifiedEmail;
                 options.Password.RequiredLength = 8;
                 options.Password.RequiredUniqueChars = 1;
                 options.Password.RequireDigit = false;
@@ -64,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkoutRepository, WorkoutRepository>();
         services.AddScoped<IWorkoutExecutionRepository, WorkoutExecutionRepository>();
         services.AddScoped<IHomeRepository, HomeRepository>();
+        services.AddScoped<ICardioRepository, CardioRepository>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 
         if (isDevelopment)

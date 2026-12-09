@@ -19,7 +19,13 @@
             <div class="group-entry">
               <article class="group-card" [class.inactive]="!workout.isActive">
                 <div class="card-heading"><h4>{{ workout.order }}. {{ workout.name }}</h4><span class="status-badge" [class.status-inactive]="!workout.isActive">{{ workout.isActive ? 'Ativo' : 'Inativo' }}</span></div>
-                <p class="group-description">{{ workout.description }}</p><p class="group-description">{{ workout.exercises.length }} exercícios</p>
+                <p class="group-description">{{ workout.description }}</p>
+                <p class="group-description">{{ workout.exercises.length }} {{ workout.exercises.length === 1 ? 'exercício' : 'exercícios' }}</p>
+                @if (workout.estimatedMinutes !== null) {
+                  <p class="workout-estimate" title="Estimativa: 3 segundos por repetição, descanso entre séries e 1 minuto entre exercícios.">Tempo estimado: ~{{ workout.estimatedMinutes }} min</p>
+                } @else {
+                  <p class="workout-estimate">Tempo estimado indisponível</p>
+                }
                 <div class="card-actions">
                   <a class="text-button" [routerLink]="['/treinos', workout.id]">Detalhes / execução</a>
                   <button class="text-button" type="button" [disabled]="busy()" (click)="edit(workout)">Editar</button>
@@ -33,15 +39,25 @@
                   <h3>Exercícios de {{ workout.name }}</h3>
                   <p class="description">Mudanças não alteram execuções já iniciadas. Para trocar ordens ocupadas, use uma ordem livre intermediária.</p>
                   @for (item of workout.exercises; track item.id) {
-                    <article class="composition-item"><h4>{{ item.order }}. {{ item.exerciseName }}</h4>
-                      <p>{{ item.sets }} séries · {{ item.repetitions }} repetições · {{ item.restSeconds }} s descanso</p>
-                      @if (item.observation) { <p>{{ item.observation }}</p> }
-                      <div class="card-actions"><button class="text-button" type="button" [disabled]="busy()" (click)="editExercise(item)">Configurar</button><button class="text-button status-action" type="button" [disabled]="busy()" (click)="removingId.set(item.id)">Remover</button></div>
-                      @if (removingId() === item.id) { <div role="alert"><p>Remover apenas do treino, preservando catálogo e histórico?</p><button class="text-button" type="button" [disabled]="busy()" (click)="removeExercise(item.id)">Confirmar remoção</button><button class="text-button" type="button" [disabled]="busy()" (click)="removingId.set(null)">Cancelar</button></div> }
+                    <article class="composition-item">
+                      <img class="composition-image" [appExerciseImage]="item.imageReference" [alt]="'Imagem de ' + item.exerciseName">
+                      <div class="composition-content">
+                        <h4>{{ item.order }}. {{ item.exerciseName }}</h4>
+                        @if (item.exerciseDescription) { <p>{{ item.exerciseDescription }}</p> }
+                        <p>{{ item.sets }} séries · {{ item.repetitions }} repetições · {{ item.restSeconds }} s descanso</p>
+                        @if (item.suggestedWeight != null) { <p>Peso sugerido: {{ item.suggestedWeight }} kg</p> }
+                        @if (item.observation) { <p>{{ item.observation }}</p> }
+                        <div class="card-actions"><button class="text-button" type="button" [disabled]="busy()" (click)="editExercise(item)">Configurar</button><button class="text-button status-action" type="button" [disabled]="busy()" (click)="removingId.set(item.id)">Remover</button></div>
+                        @if (removingId() === item.id) { <div role="alert"><p>Remover apenas do treino, preservando catálogo e histórico?</p><button class="text-button" type="button" [disabled]="busy()" (click)="removeExercise(item.id)">Confirmar remoção</button><button class="text-button" type="button" [disabled]="busy()" (click)="removingId.set(null)">Cancelar</button></div> }
+                      </div>
                     </article>
                   } @empty { <p class="empty-state">Adicione um exercício para permitir novas execuções.</p> }
-                  <h4>{{ editingAssociation() ? 'Configurar exercício' : 'Adicionar exercício' }}</h4>
-                  <form [formGroup]="prescription" (ngSubmit)="saveExercise()" novalidate><fieldset [disabled]="busy() || (!editingAssociation() && (catalog.loading() || !!catalog.error()))"><ng-container [ngTemplateOutlet]="prescriptionFields" /><div class="form-actions"><button class="primary-button" type="submit">Salvar exercício</button><button class="text-button" type="button" (click)="resetPrescription()">Limpar</button><button class="text-button" type="button" (click)="cancel()">Fechar composição</button></div></fieldset></form>
+                  <div class="prescription-heading">
+                    <h4>{{ editingAssociation() ? 'Configurar exercício' : 'Adicionar exercício' }}</h4>
+                    <button class="icon-action prescription-toggle" type="button" [disabled]="busy()" [attr.aria-expanded]="prescriptionOpen()" aria-controls="composition-prescription" [attr.aria-label]="prescriptionOpen() ? 'Recolher formulário de exercício' : 'Abrir formulário de exercício'" [title]="prescriptionOpen() ? 'Recolher formulário' : 'Adicionar exercício'" (click)="prescriptionOpen.set(!prescriptionOpen())">{{ prescriptionOpen() ? '−' : '+' }}</button>
+                  </div>
+                  <form id="composition-prescription" [hidden]="!prescriptionOpen()" [formGroup]="prescription" (ngSubmit)="saveExercise()" novalidate><fieldset [disabled]="busy() || (!editingAssociation() && (catalog.loading() || !!catalog.error()))"><ng-container [ngTemplateOutlet]="prescriptionFields" /><div class="form-actions"><button class="primary-button" type="submit">Salvar exercício</button><button class="text-button" type="button" (click)="resetPrescription()">Limpar</button></div></fieldset></form>
+                  <button class="text-button close-composition" type="button" [disabled]="busy()" (click)="cancel()">Fechar composição</button>
                 </section>
               }
             </div>
@@ -67,13 +83,26 @@
   <ng-template #prescriptionFields>
     <div [formGroup]="prescription" class="form-fields prescription-fields">
       @if (editingAssociation(); as item) { <p class="description-field">{{ item.exerciseName }} — cadastro original preservado</p> }
-      @else { <label class="field description-field">Exercício ativo *<select formControlName="exerciseId"><option [ngValue]="0">Selecione um exercício</option>@for (exercise of availableExercises(); track exercise.id) { <option [ngValue]="exercise.id">{{ exercise.name }} · {{ exercise.muscleGroupName }}</option> }</select></label> }
+      @else {
+        <label class="field description-field">Grupo muscular
+          <select [formControl]="muscleGroupFilter">
+            <option [ngValue]="0">Todos os grupos</option>
+            @for (group of catalog.allMuscleGroups(); track group.id) {
+              <option [ngValue]="group.id">{{ group.name }}{{ group.isDefault ? '' : ' (pessoal)' }}{{ group.active ? '' : ' (inativo)' }}</option>
+            }
+          </select>
+        </label>
+        <label class="field description-field">Exercício *<select formControlName="exerciseId"><option [ngValue]="0">Selecione um exercício</option>@for (exercise of filteredExercises(); track exercise.id) { <option [ngValue]="exercise.id">{{ exercise.name }} · {{ exercise.muscleGroupName }}</option> }</select></label>
+      }
       <label class="field">Ordem *<input type="number" formControlName="order" min="1" step="1"></label>
       <label class="field">Séries *<input type="number" formControlName="sets" min="1" step="1"></label>
       <label class="field">Repetições *<input type="text" formControlName="repetitions" maxlength="20" placeholder="Ex.: 8-10"></label>
       <label class="field">Descanso (segundos) *<input type="number" formControlName="restSeconds" min="0" step="1"></label>
+      <label class="field">Peso sugerido (kg)<input type="number" formControlName="suggestedWeight" min="0" step="0.01" inputmode="decimal">
+        @if (prescription.controls.suggestedWeight.touched && prescription.controls.suggestedWeight.invalid) { <span class="field-error">Informe um peso não negativo com até duas casas decimais.</span> }
+      </label>
       <label class="field description-field">Observação<textarea rows="2" formControlName="observation" maxlength="500"></textarea></label>
-      @if (prescription.touched && prescription.invalid) { <p class="field-error description-field">Selecione um exercício; ordem e séries devem ser inteiros positivos, repetições até 20 caracteres, descanso inteiro não negativo e observação até 500 caracteres.</p> }
+      @if (prescription.touched && prescription.invalid) { <p class="field-error description-field">Selecione um exercício; ordem e séries devem ser inteiros positivos, repetições até 20 caracteres, descanso inteiro não negativo, peso válido e observação até 500 caracteres.</p> }
     </div>
   </ng-template>
 </main>

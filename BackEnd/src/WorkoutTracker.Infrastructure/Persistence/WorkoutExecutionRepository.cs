@@ -62,7 +62,7 @@ public sealed class WorkoutExecutionRepository(WorkoutTrackerDbContext db) : IWo
         db.Workouts.AnyAsync(item => item.Id == workoutId && item.WorkoutGroup.UserId == userId, cancellationToken);
 
     public Task<bool> OwnsExerciseAsync(Guid userId, int exerciseId, CancellationToken cancellationToken) =>
-        db.Exercises.AnyAsync(item => item.Id == exerciseId && item.MuscleGroup.UserId == userId, cancellationToken);
+        db.Exercises.AnyAsync(item => item.Id == exerciseId && (item.UserId == null || item.UserId == userId), cancellationToken);
 
     public async Task<IReadOnlyList<ExerciseHistoryResponse>> ListExerciseHistoryAsync(
         Guid userId, int exerciseId, CancellationToken cancellationToken) =>

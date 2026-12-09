@@ -24,6 +24,7 @@ public sealed record WorkoutExecutionExerciseResponse(
     string PlannedRepetitions,
     int PlannedRestSeconds,
     string? PlannedObservation,
+    decimal? PlannedWeight,
     IReadOnlyList<WorkoutExecutionSetResponse> Sets);
 
 /// <summary>Execução de treino e cópia das configurações utilizadas ao iniciá-la.</summary>
@@ -177,6 +178,7 @@ public sealed class WorkoutExecutionService(
                     item.PlannedRepetitions,
                     item.PlannedRestSeconds,
                     item.PlannedObservation,
+                    item.PlannedWeight,
                     item.Sets.OrderBy(set => set.Number)
                         .Select(set => new WorkoutExecutionSetResponse(
                             set.Number, set.Load, set.Repetitions, set.RecordedAt, set.Observation))

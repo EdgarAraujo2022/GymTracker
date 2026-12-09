@@ -11,7 +11,7 @@ Permitir que o usuário crie e organize os treinos pertencentes aos seus Grupos 
 
 Cada treino deverá estar obrigatoriamente associado a um Grupo de Treino e poderá conter vários exercícios cadastrados previamente no catálogo.
 
-O usuário poderá definir a ordem dos exercícios e configurar individualmente cada um, informando quantidade de séries, repetições, tempo de descanso e observações.
+O usuário poderá definir a ordem dos exercícios e configurar individualmente cada um, informando quantidade de séries, repetições, tempo de descanso, peso sugerido e observações.
 
 Exemplos de treinos:
 
@@ -85,6 +85,7 @@ Cada card deverá apresentar:
 - Nome do treino.
 - Descrição, quando informada.
 - Quantidade de exercícios.
+- Tempo estimado do treino, quando calculável.
 - Status (Ativo/Inativo).
 - Ordem de apresentação.
 - Ação para editar o treino.
@@ -93,6 +94,8 @@ Cada card deverá apresentar:
 Deverá existir uma opção para cadastrar um novo treino.
 
 A apresentação deverá ser responsiva, adaptando os cards para computadores, tablets e dispositivos móveis.
+
+O tempo estimado soma 3 segundos por repetição, o descanso configurado entre séries de cada exercício e 1 minuto de troca entre exercícios. Para faixas como `10-12`, usa-se a média; o resultado é arredondado para cima em minutos. Treinos sem exercícios ou com repetições que não sejam um número positivo ou uma faixa crescente exibem estimativa indisponível. A estimativa não considera outros intervalos nem altera o tempo real da execução.
 
 ### 4.2. Cadastro e edição de Treino
 
@@ -133,6 +136,7 @@ Cada exercício adicionado deverá possuir configurações próprias, conforme a
 | Series | Inteiro | Sim | Quantidade de séries |
 | Repeticoes | Texto (20) | Sim | Quantidade ou faixa de repetições |
 | DescansoSegundos | Inteiro | Sim | Tempo de descanso em segundos |
+| PesoSugerido | Decimal | Não | Peso de referência em kg, não negativo, com até duas casas decimais |
 | Observacao | Texto (500) | Não | Orientações específicas para o exercício |
 
 **Observação sobre repetições:**
@@ -165,12 +169,16 @@ O usuário deverá conseguir:
 - Informar quantidade de séries.
 - Informar repetições.
 - Informar tempo de descanso.
+- Informar ou limpar o peso sugerido em kg.
 - Adicionar uma observação.
 - Alterar a ordem dos exercícios.
 - Editar as configurações de um exercício.
 - Remover um exercício da composição do treino.
 
 A lista deverá apresentar os exercícios adicionados e suas respectivas configurações.
+Cada exercício mostra sua imagem completa em uma área quadrada, ao lado do nome, descrição quando disponível e configurações. Quando não houver imagem, é usada a imagem padrão de exercício.
+
+Na composição, o formulário de inclusão começa recolhido e pode ser aberto pelo botão `+`; ao configurar um exercício existente, ele é aberto automaticamente. Recolher o formulário preserva os campos preenchidos. Na inclusão, um filtro opcional de grupo muscular restringe as opções de exercícios ativos sem alterar os dados salvos; grupos pessoais e inativos são identificados. O mesmo filtro está disponível no primeiro exercício do cadastro de treino.
 
 O usuário deverá conseguir visualizar claramente a sequência de exercícios que compõe o treino.
 
@@ -186,7 +194,7 @@ O usuário deverá conseguir visualizar claramente a sequência de exercícios q
 - A ordem dos treinos deverá ser configurável dentro do Grupo de Treino.
 - Um treino poderá possuir vários exercícios.
 - Um exercício poderá participar de diferentes treinos.
-- As configurações de séries, repetições, descanso e observações serão específicas de cada associação entre exercício e treino.
+- As configurações de séries, repetições, descanso, peso sugerido e observações serão específicas de cada associação entre exercício e treino. O peso é opcional e não limita nem preenche a carga realizada.
 - Somente exercícios ativos deverão estar disponíveis para novas associações.
 - A ordem dos exercícios deverá ser configurável.
 - A remoção de um exercício do treino não deverá excluir o exercício do catálogo.
@@ -271,7 +279,8 @@ Resposta: vai ficar para cada usuário, porque não vamos limitar
 - A criação recebe grupo, nome, descrição, ordem e ao menos um exercício ativo próprio. O mesmo exercício não pode aparecer mais de uma vez na composição vigente, e as ordens dos exercícios devem ser únicas.
 - `PUT /api/workouts/{id}` altera nome, descrição e ordem, sem alterar grupo ou proprietário.
 - `PUT /api/workouts/{id}/active` recebe `isActive` para inativar ou reativar logicamente. A listagem padrão omite inativos; `includeInactive=true` os inclui. A consulta por ID permite consultar inativos próprios.
-- `POST /api/workouts/{id}/exercises` inclui exercício ativo próprio; `PUT /api/workouts/{id}/exercises/{workoutExerciseId}` altera ordem, séries, repetições, descanso e observação da associação. O identificador da rota é o da associação, não o do exercício do catálogo.
+- `POST /api/workouts/{id}/exercises` inclui exercício ativo próprio; `PUT /api/workouts/{id}/exercises/{workoutExerciseId}` altera ordem, séries, repetições, descanso, peso sugerido e observação da associação. O identificador da rota é o da associação, não o do exercício do catálogo.
+- `suggestedWeight` é opcional, em kg, de zero a 9999999999999999,99, com até duas casas decimais. Um valor nulo remove a sugestão; registros anteriores à inclusão do campo permanecem sem sugestão.
 - Ordens e séries devem ser positivas; descanso aceita zero; repetições são obrigatórias e têm até 20 caracteres; observações têm até 500. Alterar para uma ordem ocupada retorna `409`; para trocar posições, deve-se utilizar temporariamente uma ordem livre.
 - `DELETE /api/workouts/{id}/exercises/{workoutExerciseId}` remove logicamente apenas a associação. O registro e o exercício do catálogo permanecem no banco. É possível incluir novamente o mesmo exercício ou reutilizar a ordem com uma nova associação.
 - Após remover o último exercício, o treino permanece consultável, mas iniciar uma nova execução retorna `409` até haver composição vigente.
@@ -284,6 +293,6 @@ Resposta: vai ficar para cada usuário, porque não vamos limitar
 - O acesso ocorre pelo card do Grupo de Treino, em `/grupos-treino/:groupId/treinos`, sem misturar IDs demonstrativos e reais.
 - O cadastro exige nome, ordem e a prescrição de um primeiro exercício ativo; os demais podem ser incluídos na composição após salvar.
 - Edição de nome, descrição e ordem reutiliza o formulário de cadastro abaixo do card. Ativação/inativação usa uma ação separada.
-- A montagem permite incluir exercícios ativos próprios, editar prescrições e confirmar a remoção lógica de associações. O exercício do catálogo não é apagado.
+- A montagem permite incluir exercícios ativos próprios, editar prescrições, incluindo peso sugerido opcional, e confirmar a remoção lógica de associações. O exercício do catálogo não é apagado.
 - A listagem administrativa inclui inativos, enquanto a Home apresenta somente os disponíveis conforme o backend. A contagem do card do Grupo de Treino inclui todos os treinos cadastrados nesse grupo.
 - Falhas de leitura ou gravação são apresentadas explicitamente; formulários são preservados quando a gravação falha. Não há sucesso antecipado ou fallback para mocks.

@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
-import { AuthGateway, AuthSession, RegisterAccount, RegisterResult, RegistrationPolicy } from './auth.gateway';
+import { AuthGateway, AuthSession, GoogleChallenge, GoogleLoginResult, RegisterAccount, RegisterResult, RegistrationPolicy } from './auth.gateway';
 
 interface ApiSessionResponse {
   accessToken: string;
@@ -27,8 +27,30 @@ export class ApiAuthGateway implements AuthGateway {
     );
   }
 
+  googleChallenge(): Observable<GoogleChallenge> {
+    return this.http.get<GoogleChallenge>(`${this.authUrl}/google/challenge`);
+  }
+
+  googleLogin(credential: string, policy?: RegistrationPolicy): Observable<GoogleLoginResult> {
+    return this.http.post<{ consentRequired: boolean; session: AuthSession | null }>(`${this.authUrl}/google`, {
+      credential,
+      termsAccepted: !!policy,
+      termsVersion: policy?.terms,
+      privacyPolicyVersion: policy?.privacyPolicy,
+    }).pipe(
+      map(response => {
+        if (response.consentRequired === true && response.session === null) return { kind: 'consent-required' } as const;
+        if (response.consentRequired === false && response.session) return { kind: 'authenticated', session: response.session } as const;
+        throw new Error('Resposta de autenticação Google inválida.');
+      }),
+      catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 409
+        ? of({ kind: 'existing-email' } as const)
+        : throwError(() => error)),
+    );
+  }
+
   register(account: RegisterAccount): Observable<RegisterResult> {
-    return this.http.post(`${this.authUrl}/register`, {
+    return this.http.post<{ emailConfirmationRequired: boolean }>(`${this.authUrl}/register`, {
       name: account.name,
       email: account.email,
       password: account.password,
@@ -36,7 +58,10 @@ export class ApiAuthGateway implements AuthGateway {
       termsVersion: account.termsVersion,
       privacyPolicyVersion: account.privacyPolicyVersion,
     }).pipe(
-      map(() => 'created' as const),
+      map(response => {
+        if (typeof response.emailConfirmationRequired !== 'boolean') throw new Error('Resposta de cadastro inválida.');
+        return response.emailConfirmationRequired ? 'created' as const : 'created-without-confirmation' as const;
+      }),
       catchError((error: unknown) => error instanceof HttpErrorResponse && error.status === 409
         ? of('email-taken' as const)
         : throwError(() => error)),

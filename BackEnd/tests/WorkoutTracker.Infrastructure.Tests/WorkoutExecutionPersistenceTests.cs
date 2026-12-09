@@ -39,12 +39,16 @@ public sealed class WorkoutExecutionPersistenceTests
             legacy.WorkoutGroups.Add(group);
             legacy.MuscleGroups.Add(muscle);
             await legacy.SaveChangesAsync();
-            var exercise = Exercise.Create(muscle.Id, "Supino", null);
             var workout = Workout.Create(group, "Treino existente", "Preservar", 1, []);
-            legacy.Exercises.Add(exercise);
             legacy.Workouts.Add(workout);
             await legacy.SaveChangesAsync();
-            (workoutId, exerciseId) = (workout.Id, exercise.Id);
+            workoutId = workout.Id;
+            await legacy.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO "Exercises" ("MuscleGroupId", "Name", "Description", "IsActive", "ImageReference")
+                VALUES ({muscle.Id}, 'Supino', NULL, TRUE, NULL)
+                """);
+            exerciseId = await legacy.Database.SqlQuery<int>($"""SELECT "Id" AS "Value" FROM "Exercises" WHERE "MuscleGroupId" = {muscle.Id}""").SingleAsync();
             await legacy.Database.ExecuteSqlInterpolatedAsync(
                 $"""
                 INSERT INTO "WorkoutExercises"
@@ -69,7 +73,8 @@ public sealed class WorkoutExecutionPersistenceTests
         Assert.Equal("8-10", association.Repetitions);
         Assert.Equal(60, association.RestSeconds);
         Assert.Equal("Original", association.Observation);
-        Assert.Single(await upgraded.Exercises.ToListAsync());
+        var preservedExercise = await upgraded.Exercises.SingleAsync(item => item.Id == exerciseId);
+        Assert.Equal(userId, preservedExercise.UserId);
     }
 
     [Fact]
@@ -104,7 +109,7 @@ public sealed class WorkoutExecutionPersistenceTests
             setup.MuscleGroups.Add(muscleGroup);
             await setup.SaveChangesAsync();
 
-            var exercise = Exercise.Create(muscleGroup.Id, "Supino reto", null);
+            var exercise = Exercise.Create(userA, muscleGroup.Id, "Supino reto", null);
             setup.Exercises.Add(exercise);
             await setup.SaveChangesAsync();
 
@@ -189,8 +194,8 @@ public sealed class WorkoutExecutionPersistenceTests
 
         await using (var change = new WorkoutTrackerDbContext(options))
         {
-            var exercise = await change.Exercises.SingleAsync();
-            var muscleGroup = await change.MuscleGroups.SingleAsync();
+            var exercise = await change.Exercises.SingleAsync(item => item.UserId == userA);
+            var muscleGroup = await change.MuscleGroups.SingleAsync(item => item.UserId == userA);
             exercise.Update(muscleGroup.Id, "Supino renomeado", null);
             var workout = await change.Workouts.SingleAsync();
             workout.Update("Treino renomeado", null, 1);

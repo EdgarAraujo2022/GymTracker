@@ -1,6 +1,6 @@
 # Funcionalidade: Cadastro de Exercícios
 
-**Status:** Frontend integrado ao backend; imagens pendentes  
+**Status:** Frontend integrado ao backend  
 **Módulo:** Cadastros  
 **Versão:** 1.2
 
@@ -8,7 +8,7 @@
 
 Permitir o cadastro e a manutenção dos exercícios físicos utilizados na montagem dos treinos no Workout Tracker.
 
-Cada exercício pertence ao usuário proprietário do grupo muscular associado. Exercícios e grupos musculares não são compartilhados entre usuários; não é necessário repetir o identificador do usuário no exercício para identificar sua propriedade. A autorização definitiva será garantida no backend.
+Os exercícios padrão são compartilhados entre usuários. Cada usuário também pode criar exercícios pessoais, inclusive associados a grupos musculares padrão. A propriedade do exercício é independente da propriedade do grupo e é controlada pelo backend.
 
 Exemplos:
 - Supino Inclinado
@@ -35,6 +35,7 @@ Não será permitida a exclusão definitiva de registros.
 | Campo | Tipo lógico | Obrigatório | Descrição |
 |---|---|---|---|
 | Id | Inteiro | Sistema | Identificador único |
+| IdUsuario | Identificador | Sistema | Proprietário do exercício; nulo para exercícios padrão |
 | IdGrupoMuscular | Inteiro | Sim | Identificador do grupo muscular associado |
 | Nome | Texto (100) | Sim | Nome do exercício |
 | Descrição | Texto (500) | Não | Descrição do exercício |
@@ -50,7 +51,7 @@ Não será permitida a exclusão definitiva de registros.
 - Status: representa os estados Ativo e Inativo.
 - Foto: imagem enviada pelo usuário, armazenada por meio de uma referência ao arquivo.
 
-A estratégia definitiva de armazenamento das imagens será definida na implementação do backend.
+As imagens pessoais são guardadas no backend em armazenamento privado; o campo `imageReference` contém a URL de acesso autenticado. Imagens padrão continuam estáticas no frontend.
 
 ### 3.2. Associação com grupo muscular
 
@@ -58,7 +59,7 @@ O relacionamento entre Grupo Muscular e Exercício será de um para muitos (1:N)
 
 Regras:
 - Um grupo muscular poderá estar associado a vários exercícios.
-- O grupo muscular associado deverá pertencer ao usuário proprietário do exercício.
+- Um exercício pessoal pode ser associado a um grupo muscular padrão ou a um grupo do próprio usuário. Um exercício padrão utiliza um grupo padrão.
 - Cada exercício deverá possuir obrigatoriamente um único grupo muscular principal.
 - Não será permitido associar mais de um grupo muscular ao mesmo exercício.
 - Por exemplo, o exercício Supino pode estar associado apenas ao grupo muscular Peito.
@@ -86,6 +87,7 @@ Regras:
 - Deve ser possível substituir a imagem.
 - Deve ser possível remover a imagem cadastrada.
 - Deve ser possível alterar o status.
+- Exercícios padrão não podem ser editados, ativados ou inativados pelo usuário.
 
 ### 4.3. Ativação e inativação
 
@@ -102,7 +104,7 @@ Regras:
 - Deve ser possível remover a imagem.
 - Caso não exista imagem cadastrada, deverá ser apresentada uma imagem padrão.
 
-São aceitas imagens JPEG, JPG e PNG de até 10 MB. Durante a etapa com mocks, a imagem padrão deverá ser um SVG cinza com ícone de anilha ou halteres de academia. No backend futuro, a imagem padrão será devolvida pelo backend.
+São aceitas imagens JPEG, JPG e PNG de até 10 MB e 100 megapixels. O conteúdo é validado no backend. Na ausência de imagem, o frontend apresenta o SVG padrão.
 
 ## 5. Interface
 
@@ -115,10 +117,13 @@ Cada card deverá apresentar:
 - Imagem representativa do exercício.
 - Nome do exercício.
 - Nome do grupo muscular associado.
-- Indicador de status.
+- Indicador de status para exercícios pessoais e para eventuais padrões inativos.
 - Ação para editar o cadastro.
+- Identificação de exercício padrão, sem ação de edição.
 
 A tela deverá possuir uma ação para cadastrar um novo exercício.
+
+Filtros combináveis permitem buscar pelo nome, pelo grupo muscular (inclusive inativo) e pela situação. O painel começa recolhido e é aberto por um botão de filtro; o botão indica a quantidade de filtros ativos. Ao recolher o painel, os filtros continuam aplicados. Os grupos são identificados como padrão ou pessoal para distinguir nomes repetidos. Inicialmente, todos os exercícios são exibidos. A listagem informa quando não há resultados e oferece a limpeza dos filtros. Durante a edição, os filtros ficam indisponíveis para preservar o formulário.
 
 Não haverá ação de exclusão.
 
@@ -139,10 +144,11 @@ O campo Id não deverá ser exibido como campo editável.
 ### 5.3. Organização visual dos cards
 
 - Os cards deverão possuir dimensões padronizadas.
-- As imagens deverão manter proporções consistentes.
+- As imagens deverão ser exibidas inteiras, sem cortes, em uma área proporcional com borda e espaçamento interno.
 - O nome do exercício deverá possuir destaque visual.
 - O grupo muscular deverá ser apresentado como informação complementar.
-- O status deverá ser apresentado por meio de indicador visual.
+- O status deverá ser apresentado por meio de indicador visual, exceto o status ativo dos exercícios padrão.
+- A identificação de exercício padrão aparece em cor distinta; se estiver inativo, o status também é exibido.
 - A ação de edição deverá ser facilmente identificável.
 - Os cards deverão se adaptar à largura disponível da tela.
 
@@ -203,14 +209,14 @@ Os dados são exclusivamente ilustrativos.
 ## 9. Critérios de aceite
 
 - [x] Deve ser possível visualizar os exercícios em cards.
-- [x] Cada card deve apresentar imagem, nome, grupo muscular e status.
+- [x] Cada card deve apresentar imagem, nome e grupo muscular, além do status quando aplicável.
 - [x] Deve ser possível cadastrar um exercício.
 - [x] Deve ser possível editar um exercício.
 - [x] Deve ser possível alterar seu status.
 - [x] Deve ser possível associar um grupo muscular ativo ao exercício.
-- [ ] Deve ser possível selecionar uma imagem do dispositivo.
-- [ ] Deve ser possível visualizar a imagem selecionada antes de salvar.
-- [ ] Deve ser possível substituir ou remover uma imagem.
+- [x] Deve ser possível selecionar uma imagem do dispositivo.
+- [x] Deve ser possível visualizar a imagem selecionada antes de salvar.
+- [x] Deve ser possível substituir ou remover uma imagem.
 - [x] Deve ser permitido cadastrar exercícios com nomes duplicados.
 - [ ] Exercícios inativos não devem aparecer na seleção de novos treinos.
 - [x] Não deve existir funcionalidade de exclusão definitiva.
@@ -222,21 +228,22 @@ Não há referências visuais específicas para exercícios na documentação at
 
 ## 11. Pendências técnicas
 
-- Definir a estratégia de armazenamento das imagens na implementação do backend.
-- Implementar envio, substituição, remoção e entrega da imagem padrão no backend após definir essa estratégia.
+- Em produção, configurar armazenamento persistente fora de diretórios públicos e backups, incluindo as versões usadas pelo histórico.
 
 ## 12. Implementação no frontend
 
 - A tela protegida permite consultar, cadastrar e editar exercícios; o status é controlado pelo formulário de edição e não há exclusão definitiva.
-- Cada exercício pertence ao proprietário do grupo muscular associado. A API determina a propriedade e retorna o nome do grupo associado.
-- O ComboBox apresenta grupos musculares ativos retornados pela API para o usuário autenticado. A tela valida a associação e o backend verifica a propriedade e o status.
+- A API determina a propriedade do exercício e retorna o nome do grupo e a indicação de padrão.
+- O ComboBox apresenta grupos musculares ativos padrão e próprios. A tela valida a associação e o backend verifica o acesso e o status.
 - A edição pode alterar o grupo muscular e mantém o formulário abaixo do card selecionado, sem reordenar a lista.
-- A seleção, substituição e remoção de fotos estão temporariamente indisponíveis. Cards usam `public/assets/default-exercise.svg`.
+- A seleção, pré-visualização, substituição e remoção de fotos pessoais estão disponíveis. As imagens privadas são carregadas por requisição autenticada, inclusive nos treinos e execuções; os padrões continuam em `src/assets/img/treino`. Sem imagem é usado `public/assets/default-exercise.svg`.
+- Cadastro e foto são operações separadas; se o envio falhar após o cadastro, o exercício fica salvo e a edição permanece aberta para nova tentativa.
 - A filtragem de exercícios inativos ao montar novos treinos permanece pendente até a implementação da funcionalidade Treinos. A listagem administrativa consulta a API incluindo inativos.
 
 ## 13. Implementação no backend
 
-- Exercícios são associados a um grupo muscular próprio, sem duplicar o identificador do usuário. Grupos inexistentes ou de outros usuários não são acessíveis; o grupo precisa estar ativo no cadastro e na edição.
+- Exercícios pessoais têm proprietário próprio, independentemente do grupo. Grupos inexistentes ou de outros usuários não são acessíveis; o grupo padrão ou próprio precisa estar ativo no cadastro e na edição. `IsDefault` identifica os exercícios compartilhados; alteração e status são restritos aos próprios.
 - A listagem padrão retorna exercícios ativos; `includeInactive=true` inclui inativos, e a consulta por ID permite consultá-los. A inativação do grupo muscular não altera nem exclui seus exercícios.
-- A referência de imagem é reservada, mas permanece nula: ainda não há upload, armazenamento ou entrega da imagem padrão. Uma referência não nula no cadastro ou edição é rejeitada.
+- As migrations cadastram 42 exercícios padrão, incluindo variantes adicionais de máquinas e barra W. Os exercícios sem imagem utilizam o SVG padrão até receberem imagens. A promoção dos exercícios pessoais existentes é uma operação explícita no banco local, preservando IDs e vínculos; a migration não altera exercícios pessoais de outros usuários. Referências não são aceitas nos contratos de cadastro/edição; a API gera a referência ao receber a foto.
+- Fotos pessoais são acessíveis apenas ao proprietário. Substituir ou remover a foto atual preserva versões anteriores para os snapshots de execução; a remoção não apaga imediatamente os arquivos históricos.
 - Os contratos HTTP e a proposta de armazenamento de imagens estão no README do backend.

@@ -27,7 +27,8 @@
             @if (form.controls.email.touched && form.controls.email.hasError('required')) { <p class="field-error">Informe seu e-mail.</p> }
             @else if (form.controls.email.touched && form.controls.email.invalid) { <p class="field-error">Informe um e-mail válido.</p> }
           </div>
-          @if (error()) { <p class="login-error" role="alert">Não foi possível solicitar a recuperação. Tente novamente.</p> }
+          @if (error() === 'unavailable') { <p class="login-error" role="alert">A recuperação de senha por e-mail está temporariamente indisponível.</p> }
+          @else if (error()) { <p class="login-error" role="alert">Não foi possível solicitar a recuperação. Tente novamente.</p> }
           <button class="submit" type="submit" [disabled]="loading()">{{ loading() ? 'Enviando...' : 'Enviar instruções' }} <span aria-hidden="true">↗</span></button>
         </form>
         <p class="signup"><a routerLink="/entrar">Voltar para o login</a></p>

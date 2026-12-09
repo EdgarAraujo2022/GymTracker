@@ -32,6 +32,7 @@ Content-Type: application/json
       "sets": 4,
       "repetitions": "8-10",
       "restSeconds": 60,
+      "suggestedWeight": 50.5,
       "observation": "Controlar a descida"
     }
   ]
@@ -68,14 +69,14 @@ POST {{baseUrl}}/api/workouts/{{workoutId}}/exercises
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "exerciseId": 2, "order": 2, "sets": 3, "repetitions": "12-15", "restSeconds": 45, "observation": null }
+{ "exerciseId": 2, "order": 2, "sets": 3, "repetitions": "12-15", "restSeconds": 45, "suggestedWeight": null, "observation": null }
 
 ### Editar configuração da associação (não usar o ID do exercício do catálogo)
 PUT {{baseUrl}}/api/workouts/{{workoutId}}/exercises/{{workoutExerciseId}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "order": 3, "sets": 4, "repetitions": "8-10", "restSeconds": 90, "observation": "Controlar a descida" }
+{ "order": 3, "sets": 4, "repetitions": "8-10", "restSeconds": 90, "suggestedWeight": 55, "observation": "Controlar a descida" }
 
 ### Remover associação logicamente sem excluir o catálogo ou snapshots
 DELETE {{baseUrl}}/api/workouts/{{workoutId}}/exercises/{{workoutExerciseId}}

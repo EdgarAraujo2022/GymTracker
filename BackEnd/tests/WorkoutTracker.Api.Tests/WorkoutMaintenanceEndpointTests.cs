@@ -47,9 +47,9 @@ public sealed class WorkoutMaintenanceEndpointTests
             db.WorkoutGroups.AddRange(group, otherGroup);
             db.MuscleGroups.AddRange(muscleA, muscleB);
             await db.SaveChangesAsync();
-            var exercise = Exercise.Create(muscleA.Id, "Supino", null);
-            var extra = Exercise.Create(muscleA.Id, "Crucifixo", null);
-            var foreign = Exercise.Create(muscleB.Id, "Remada", null);
+            var exercise = Exercise.Create(userA, muscleA.Id, "Supino", null);
+            var extra = Exercise.Create(userA, muscleA.Id, "Crucifixo", null);
+            var foreign = Exercise.Create(userB, muscleB.Id, "Remada", null);
             db.Exercises.AddRange(exercise, extra, foreign);
             await db.SaveChangesAsync();
             (groupId, otherGroupId, exerciseId, extraExerciseId, foreignExerciseId) =
@@ -65,10 +65,11 @@ public sealed class WorkoutMaintenanceEndpointTests
         var create = await a.PostAsJsonAsync("/api/workouts", new CreateWorkoutRequest
         {
             WorkoutGroupId = groupId, Name = "Treino A", Order = 1,
-            Exercises = [ExerciseInput(exerciseId, 1)]
+            Exercises = [ExerciseInput(exerciseId, 1) with { SuggestedWeight = 50.5m }]
         });
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         var workout = (await create.Content.ReadFromJsonAsync<WorkoutResponse>())!;
+        Assert.Equal(50.5m, Assert.Single(workout.Exercises).SuggestedWeight);
         var url = $"/api/workouts/{workout.Id}";
         Assert.Equal(HttpStatusCode.NoContent, (await a.GetAsync($"{url}/active-execution")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await b.GetAsync($"{url}/active-execution")).StatusCode);
@@ -79,7 +80,8 @@ public sealed class WorkoutMaintenanceEndpointTests
         var originalAssociation = Assert.Single(workout.Exercises).Id;
         var config = new UpdateWorkoutExerciseRequest
         {
-            Order = 2, Sets = 5, Repetitions = "12-15", RestSeconds = 90, Observation = "Nova configuração"
+            Order = 2, Sets = 5, Repetitions = "12-15", RestSeconds = 90, Observation = "Nova configuração",
+            SuggestedWeight = 75.25m
         };
         var metadata = new UpdateWorkoutRequest { Name = "Treino revisado", Description = "Peito", Order = 3 };
 
@@ -119,12 +121,19 @@ public sealed class WorkoutMaintenanceEndpointTests
             (await a.PutAsJsonAsync($"{url}/exercises/{originalAssociation}", config with { RestSeconds = null })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,
             (await a.PostAsJsonAsync($"{url}/exercises", ExerciseInput(extraExerciseId, 2) with { RestSeconds = null })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await a.PutAsJsonAsync($"{url}/exercises/{originalAssociation}", config with { SuggestedWeight = -1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await a.PutAsJsonAsync($"{url}/exercises/{originalAssociation}", config with { SuggestedWeight = 1.234m })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await a.PostAsJsonAsync($"{url}/exercises", ExerciseInput(extraExerciseId, 2) with { SuggestedWeight = -1 })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
             (await a.PostAsJsonAsync($"{url}/exercises", ExerciseInput(exerciseId, 2))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
             (await a.PostAsJsonAsync($"{url}/exercises", ExerciseInput(extraExerciseId, 1))).StatusCode);
 
         var started = await StartAsync(a, workout.Id);
+        Assert.Equal(50.5m, Assert.Single(started.Exercises).PlannedWeight);
         var executionUrl = $"/api/workout-executions/{started.Id}";
         var snapshotJson = JsonSerializer.Serialize(started);
         Assert.Equal(snapshotJson, JsonSerializer.Serialize(
@@ -137,7 +146,7 @@ public sealed class WorkoutMaintenanceEndpointTests
         Assert.Equal(groupId, (await updated.Content.ReadFromJsonAsync<WorkoutResponse>())!.WorkoutGroupId);
         Assert.Equal(HttpStatusCode.OK,
             (await a.PutAsJsonAsync($"{url}/exercises/{originalAssociation}", config)).StatusCode);
-        var addition = await a.PostAsJsonAsync($"{url}/exercises", ExerciseInput(extraExerciseId, 1));
+        var addition = await a.PostAsJsonAsync($"{url}/exercises", ExerciseInput(extraExerciseId, 1) with { SuggestedWeight = 60m });
         Assert.Equal(HttpStatusCode.Created, addition.StatusCode);
         var added = (await addition.Content.ReadFromJsonAsync<WorkoutResponse>())!;
         Assert.Equal(new[] { 1, 2 }, added.Exercises.Select(item => item.Order));
@@ -146,6 +155,7 @@ public sealed class WorkoutMaintenanceEndpointTests
         Assert.Equal(config.Repetitions, prescription.Repetitions);
         Assert.Equal(config.RestSeconds, prescription.RestSeconds);
         Assert.Equal(config.Observation, prescription.Observation);
+        Assert.Equal(75.25m, prescription.SuggestedWeight);
         Assert.Equal(HttpStatusCode.Conflict,
             (await a.PutAsJsonAsync($"{url}/exercises/{originalAssociation}", config with { Order = 1 })).StatusCode);
         var home = await HomeAsync(a);
@@ -213,6 +223,8 @@ public sealed class WorkoutMaintenanceEndpointTests
         var next = await StartAsync(a, workout.Id);
         Assert.Equal("Treino revisado", next.WorkoutName);
         Assert.Equal(2, next.Exercises.Count);
+        Assert.Equal(60m, Assert.Single(next.Exercises, item => item.ExerciseId == extraExerciseId).PlannedWeight);
+        Assert.Null(Assert.Single(next.Exercises, item => item.ExerciseId == exerciseId).PlannedWeight);
         Assert.False((await HomeAsync(a)).CanResetCycle);
 
         Assert.Equal(HttpStatusCode.OK,
@@ -234,7 +246,7 @@ public sealed class WorkoutMaintenanceEndpointTests
 
         await using var verifyScope = factory.Services.CreateAsyncScope();
         var verify = verifyScope.ServiceProvider.GetRequiredService<WorkoutTrackerDbContext>();
-        Assert.Equal(3, await verify.Exercises.CountAsync());
+        Assert.Equal(3, await verify.Exercises.CountAsync(item => item.UserId != null));
         Assert.Equal(3, await verify.WorkoutExercises.CountAsync());
         Assert.Equal(3, await verify.WorkoutExercises.CountAsync(item => item.IsRemoved));
         Assert.Equal(2, await verify.WorkoutExecutions.CountAsync());

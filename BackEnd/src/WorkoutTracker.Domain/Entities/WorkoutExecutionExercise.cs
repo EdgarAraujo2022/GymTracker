@@ -15,6 +15,7 @@ public sealed class WorkoutExecutionExercise
         PlannedRepetitions = planned.Repetitions;
         PlannedRestSeconds = planned.RestSeconds;
         PlannedObservation = planned.Observation;
+        PlannedWeight = planned.SuggestedWeight;
         ExerciseNameSnapshot = planned.Exercise.Name;
         ExerciseDescriptionSnapshot = planned.Exercise.Description;
         ImageReferenceSnapshot = planned.Exercise.ImageReference;
@@ -31,6 +32,7 @@ public sealed class WorkoutExecutionExercise
     public string PlannedRepetitions { get; private set; } = string.Empty;
     public int PlannedRestSeconds { get; private set; }
     public string? PlannedObservation { get; private set; }
+    public decimal? PlannedWeight { get; private set; }
     public string ExerciseNameSnapshot { get; private set; } = string.Empty;
     public string? ExerciseDescriptionSnapshot { get; private set; }
     public string? ImageReferenceSnapshot { get; private set; }

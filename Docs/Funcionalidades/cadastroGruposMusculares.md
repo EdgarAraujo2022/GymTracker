@@ -8,7 +8,9 @@
 
 Permitir o cadastro e a manutenção dos grupos musculares utilizados na classificação dos exercícios físicos disponíveis no Workout Tracker.
 
-Cada grupo muscular pertence a um único usuário; um usuário pode possuir vários grupos musculares. Esses cadastros não são compartilhados entre usuários. A identificação do proprietário deve ser controlada pelo sistema e a autorização futura será garantida no backend.
+Os grupos musculares padrão são compartilhados entre os usuários. Cada usuário também pode criar grupos pessoais, visíveis apenas para sua conta. O backend controla a propriedade e a autorização.
+
+Alongamento e Cardio também são disponibilizados como categorias padrão neste cadastro para classificar exercícios. Isso não implementa o registro específico de atividades cardiovasculares previsto para o futuro.
 
 Exemplos:
 - Peito
@@ -18,6 +20,8 @@ Exemplos:
 - Ombros
 - Pernas
 - Abdômen
+- Alongamento
+- Cardio
 
 ## 2. Funcionalidades esperadas
 
@@ -34,7 +38,7 @@ Não será permitida a exclusão definitiva de registros.
 | Campo | Tipo lógico | Obrigatório | Descrição |
 |---|---|---|---|
 | Id | Inteiro | Sistema | Identificador único |
-| IdUsuario | Identificador | Sistema | Usuário proprietário do grupo muscular |
+| IdUsuario | Identificador | Sistema | Usuário proprietário; nulo para grupos padrão |
 | Nome | Texto (100) | Sim | Nome do grupo muscular |
 | Descrição | Texto (500) | Não | Descrição do grupo muscular |
 | Status | Booleano | Sim | Indica se o grupo está ativo |
@@ -68,6 +72,7 @@ A estratégia definitiva de armazenamento das imagens será definida na implemen
 - Deve ser possível substituir a imagem.
 - Deve ser possível remover a imagem cadastrada.
 - Deve ser possível alterar o status.
+- Grupos padrão não podem ser editados, ativados ou inativados pelo usuário.
 
 ### 4.3. Ativação e inativação
 
@@ -96,8 +101,9 @@ Cada card deverá apresentar:
 
 - Imagem representativa.
 - Nome do grupo muscular.
-- Indicador de status.
+- Indicador de status para grupos pessoais e para eventuais padrões inativos.
 - Ação para editar o cadastro.
+- Identificação de grupo padrão, sem ação de edição.
 
 A tela deverá possuir uma ação para cadastrar um novo grupo muscular.
 
@@ -119,9 +125,9 @@ O campo Id não deverá ser exibido como campo editável.
 ### 5.3. Organização visual dos cards
 
 - Os cards deverão possuir dimensões padronizadas.
-- As imagens deverão manter proporções consistentes.
+- As imagens deverão ser exibidas inteiras, sem cortes, com borda e espaçamento interno.
 - O nome deverá possuir destaque visual.
-- O status deverá ser apresentado por meio de indicador visual.
+- O status deverá ser apresentado por meio de indicador visual, exceto o status ativo dos grupos padrão; a etiqueta padrão usa cor distinta.
 - A ação de edição deverá ser facilmente identificável.
 - Os cards deverão se adaptar à largura disponível da tela.
 
@@ -175,7 +181,7 @@ Os dados são exclusivamente ilustrativos.
 ## 9. Critérios de aceite
 
 - [x] Deve ser possível visualizar os grupos musculares em cards.
-- [x] Cada card deve apresentar imagem, nome e status.
+- [x] Cada card deve apresentar imagem e nome, além do status quando aplicável.
 - [x] Deve ser possível cadastrar um grupo muscular.
 - [x] Deve ser possível editar um grupo muscular.
 - [x] Deve ser possível alterar seu status.
@@ -198,14 +204,15 @@ Não há referências visuais específicas para grupos musculares na documentaç
 
 ## 12. Implementação no frontend
 
-- A tela protegida permite consultar, cadastrar e editar os grupos musculares do usuário autenticado; o status é alterado pelo formulário de edição e não há exclusão definitiva.
+- A tela protegida lista grupos padrão e pessoais. Os pessoais podem ser cadastrados e editados; o status é alterado pelo formulário de edição e não há exclusão definitiva.
 - O formulário de edição aparece abaixo do card selecionado sem alterar a ordem da lista, seguindo a convenção geral de interface.
 - O serviço consulta e altera dados pela API autenticada, incluindo inativos na listagem administrativa. A autorização é realizada no backend.
 - A seleção, substituição e remoção de fotos estão temporariamente indisponíveis até a implementação do armazenamento.
-- Cards sem foto usam `public/assets/default-muscle-group.svg`. O Cadastro de Exercícios consulta este serviço e apresenta somente grupos ativos do usuário para novas associações.
+- Os grupos padrão com imagens fornecidas usam arquivos em `src/assets/img/grupo_muscular`; cards sem foto usam `public/assets/default-muscle-group.svg`. O Cadastro de Exercícios apresenta grupos padrão e pessoais ativos para novas associações.
 
 ## 13. Implementação no backend
 
-- Os endpoints autenticados gerenciam os grupos do usuário, com nomes duplicados permitidos e sem exclusão física. A listagem padrão retorna apenas ativos; `includeInactive=true` inclui inativos para administração, e a consulta por ID também permite acessá-los.
-- A referência de imagem é reservada, mas permanece nula: ainda não há upload, armazenamento ou entrega da imagem padrão. Uma referência não nula enviada no contrato de cadastro ou edição é rejeitada.
+- Os endpoints autenticados listam grupos padrão e próprios, com nomes duplicados permitidos e sem exclusão física. `IsDefault` identifica registros compartilhados; alteração e status são restritos aos próprios. A listagem padrão retorna apenas ativos; `includeInactive=true` inclui inativos para administração.
+- As migrations adicionam os grupos padrão Peito, Costas, Pernas, Ombros, Bíceps, Tríceps, Abdômen, Alongamento e Cardio sem alterar os grupos pessoais existentes.
+- As referências de imagens estáticas dos grupos padrão são fornecidas pela API. Ainda não há upload ou armazenamento de imagens pessoais; uma referência não nula enviada no contrato de cadastro ou edição é rejeitada.
 - A proposta de interface de armazenamento e os contratos HTTP estão no README do backend.

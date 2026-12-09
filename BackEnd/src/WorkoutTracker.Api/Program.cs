@@ -22,6 +22,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddScoped<ICurrentUser, ApiCurrentUser>();
+builder.Services.AddScoped<IExerciseImageService, ExerciseImageService>();
 builder.Services.AddSingleton<ILegalPolicy>(new ConfiguredLegalPolicy(builder.Configuration));
 builder.Services.AddSingleton<IEmailLinkBuilder>(new FrontendEmailLinkBuilder(builder.Configuration));
 

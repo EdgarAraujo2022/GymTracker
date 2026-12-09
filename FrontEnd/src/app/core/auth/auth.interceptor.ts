@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 
@@ -7,7 +8,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/')) return next(request);
 
   const auth = inject(AuthService);
+  const router = inject(Router);
   const token = auth.accessToken();
+  const version = auth.sessionVersion;
   const apiRequest = request.clone({
     withCredentials: true,
     ...(token ? { setHeaders: { Authorization: `Bearer ${token}` } } : {}),
@@ -19,11 +22,29 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       return throwError(() => error);
     }
 
+    if (auth.sessionVersion !== version) return throwError(() => error);
+
+    const retry = (newToken: string) => next(request.clone({
+      withCredentials: true, setHeaders: { Authorization: `Bearer ${newToken}` },
+    })).pipe(catchError((retryError: unknown) => {
+      if (retryError instanceof HttpErrorResponse && retryError.status === 401 &&
+          auth.accessToken() === newToken && auth.expireSession(version)) {
+        void router.navigate(['/entrar'], { queryParams: { motivo: 'sessao-expirada' } });
+      }
+      return throwError(() => retryError);
+    }));
+
+    const currentToken = auth.accessToken();
+    if (currentToken && currentToken !== token) return retry(currentToken);
+
     return auth.refreshSession().pipe(switchMap(refreshed => {
       const newToken = auth.accessToken();
-      return refreshed && newToken
-        ? next(request.clone({ withCredentials: true, setHeaders: { Authorization: `Bearer ${newToken}` } }))
-        : throwError(() => error);
+      if (auth.sessionVersion !== version) return throwError(() => error);
+      if (refreshed && newToken) return retry(newToken);
+      if (auth.expireSession(version)) {
+        void router.navigate(['/entrar'], { queryParams: { motivo: 'sessao-expirada' } });
+      }
+      return throwError(() => error);
     }));
   }));
 };

@@ -18,17 +18,29 @@ h4 { min-width: 0; color: #1b2b29; font-size: 17px; overflow-wrap: anywhere; }
 .exercises-section { padding-top: 22px; border-top: 1px solid #dce5de; }
 .section-heading { margin-bottom: 19px; }
 .section-heading > span { flex: 0 0 auto; color: #71837a; font-size: 11px; }
+.exercise-toolbar { display: flex; align-items: center; flex: 0 0 auto; gap: 10px; color: #71837a; font-size: 11px; }
+.filter-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; min-height: 40px; padding: 6px; border: 1px solid #dce5df; border-radius: 4px; background: #fff; color: #056d5e; cursor: pointer; }
+.filter-toggle:hover, .filter-toggle.has-filters { background: #e8f4ee; }
+.filter-toggle svg { width: 18px; height: 18px; }
+.filter-toggle span { font-size: 11px; font-weight: 700; }
+.exercise-filters { padding: 16px; border: 1px solid #dce5df; border-radius: 4px; background: #f9fbf9; }
+.exercise-filters fieldset { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.exercise-filters .text-button { min-height: 45px; white-space: nowrap; }
+.exercise-filters > .field-help { margin-top: 8px; }
 .exercise-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
 .exercise-entry { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .exercise-card { display: flex; min-width: 0; flex-direction: column; min-height: 310px; overflow: hidden; border: 1px solid #dce5df; border-top: 3px solid #056d5e; border-radius: 5px; background: #fff; }
 .exercise-card.inactive { border-top-color: #9aa8a0; }
-.exercise-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef1ef; }
+.exercise-image { display: block; width: calc(100% - 24px); aspect-ratio: 4 / 3; margin: 12px 12px 0; padding: 8px; border: 1px solid #dce5df; border-radius: 4px; object-fit: contain; background: #fff; }
 .card-content { display: grid; flex: 1; align-content: start; gap: 12px; padding: 14px 16px 12px; }
 .card-heading { align-items: flex-start; gap: 8px; }
+.card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 .exercise-title { min-width: 0; }
 .exercise-title > p { margin-top: 5px; color: #056d5e; font-size: 12px; font-weight: 700; }
 .exercise-description { color: #61736e; font-size: 12px; line-height: 1.45; }
-.status-badge { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 6px; min-height: 23px; padding: 3px 8px; border-radius: 3px; background: #e8f4ee; color: #17684f; font-size: 10px; font-weight: 700; }
+.status-badge, .default-badge { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 6px; min-height: 23px; padding: 3px 8px; border-radius: 3px; font-size: 10px; font-weight: 700; }
+.status-badge { background: #e8f4ee; color: #17684f; }
+.default-badge { background: #fbefdc; color: #77501b; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #168267; }
 .status-badge.status-inactive { background: #eef0ee; color: #64736a; }
 .status-inactive .status-dot { background: #7d8981; }
@@ -65,5 +77,5 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .empty-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 4px; background: #056d5e; color: #fff; font: 800 14px 'Outfit', sans-serif; }
 .empty-state p { color: #61736e; font-size: 13px; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .file-button:focus-visible { outline: 2px solid #056d5e; outline-offset: 2px; }
-@media (max-width: 900px) { .exercise-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .exercises-page { padding: 28px 20px 48px; } .page-heading { align-items: flex-start; flex-direction: column; } h2 { font-size: 22px; } .primary-button { width: 100%; } .exercise-list, .form-fields { grid-template-columns: 1fr; } .description-field { grid-column: auto; } .section-heading { align-items: flex-start; } .photo-editor { align-items: flex-start; flex-direction: column; } .photo-preview { flex-basis: auto; width: min(100%, 220px); } .exercise-form-section.inline-edit { padding: 14px; } }
+@media (max-width: 900px) { .exercise-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .exercise-filters fieldset { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .exercises-page { padding: 28px 20px 48px; } .page-heading { align-items: flex-start; flex-direction: column; } h2 { font-size: 22px; } .primary-button { width: 100%; } .exercise-list, .form-fields, .exercise-filters fieldset { grid-template-columns: 1fr; } .description-field { grid-column: auto; } .section-heading { align-items: flex-start; } .photo-editor { align-items: flex-start; flex-direction: column; } .photo-preview { flex-basis: auto; width: min(100%, 220px); } .exercise-form-section.inline-edit { padding: 14px; } }

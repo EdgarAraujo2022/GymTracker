@@ -10,7 +10,8 @@ public sealed class AuthenticationService(
     IEmailLinkBuilder emailLinks,
     ILegalPolicy legalPolicy,
     ICurrentUser currentUser,
-    IClock clock) : IAuthenticationUseCases
+    IClock clock,
+    AuthenticationPolicy policy) : IAuthenticationUseCases
 {
     public async Task<RegistrationResult> RegisterAsync(RegisterAccountCommand command, CancellationToken cancellationToken)
     {
@@ -20,7 +21,7 @@ public sealed class AuthenticationService(
             return new RegistrationResult(RegistrationStatus.ConsentConfigurationMissing, Array.Empty<string>());
         }
 
-        if (!emailSender.IsAvailable)
+        if (!policy.AllowUnverifiedEmail && !emailSender.IsAvailable)
         {
             return new RegistrationResult(RegistrationStatus.EmailDeliveryUnavailable, Array.Empty<string>());
         }
@@ -52,9 +53,10 @@ public sealed class AuthenticationService(
             return new RegistrationResult(RegistrationStatus.ValidationFailed, createResult.Errors);
         }
 
-        var token = await accounts.GenerateEmailConfirmationTokenAsync(createResult.Account.Id, cancellationToken);
-        if (token is not null)
+        if (!policy.AllowUnverifiedEmail)
         {
+            var token = await accounts.GenerateEmailConfirmationTokenAsync(createResult.Account.Id, cancellationToken)
+                ?? throw new InvalidOperationException("Não foi possível gerar o token de confirmação.");
             var link = emailLinks.BuildEmailConfirmationLink(createResult.Account.Id, token);
             await emailSender.SendAsync(
                 createResult.Account.Email,
@@ -63,7 +65,7 @@ public sealed class AuthenticationService(
                 cancellationToken);
         }
 
-        return new RegistrationResult(RegistrationStatus.Created, Array.Empty<string>());
+        return new RegistrationResult(RegistrationStatus.Created, Array.Empty<string>(), !policy.AllowUnverifiedEmail);
     }
 
     public async Task RequestEmailConfirmationAsync(string email, CancellationToken cancellationToken)
@@ -108,7 +110,7 @@ public sealed class AuthenticationService(
         }
 
         var passwordValid = await accounts.CheckPasswordAsync(account.Id, password, cancellationToken);
-        if (!passwordValid || !account.IsActive || !account.EmailConfirmed)
+        if (!passwordValid || !account.IsActive || (!account.EmailConfirmed && !policy.AllowUnverifiedEmail))
         {
             return null;
         }
@@ -130,7 +132,7 @@ public sealed class AuthenticationService(
         }
 
         var account = await accounts.FindByIdAsync(refreshSession.UserId, cancellationToken);
-        if (account is null || !account.IsActive || !account.EmailConfirmed)
+        if (account is null || !account.IsActive || (!account.EmailConfirmed && !policy.AllowUnverifiedEmail))
         {
             await sessions.RevokeSessionAsync(refreshSession.SessionId, cancellationToken);
             return null;
@@ -145,7 +147,7 @@ public sealed class AuthenticationService(
     public async Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken)
     {
         var account = await accounts.FindByEmailAsync(email, cancellationToken);
-        if (account is null || !account.IsActive)
+        if (account is null || !account.IsActive || !account.EmailConfirmed)
         {
             return;
         }
@@ -170,6 +172,11 @@ public sealed class AuthenticationService(
         string newPassword,
         CancellationToken cancellationToken)
     {
+        var existing = await accounts.FindByEmailAsync(email, cancellationToken);
+        if (existing is null || !existing.IsActive || !existing.EmailConfirmed)
+        {
+            return IdentityOperation.Failure("InvalidToken");
+        }
         var result = await accounts.ResetPasswordAsync(email, token, newPassword, cancellationToken);
         if (result.Succeeded)
         {

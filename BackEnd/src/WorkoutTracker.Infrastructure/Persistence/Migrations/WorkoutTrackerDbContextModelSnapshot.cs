@@ -152,6 +152,62 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("WorkoutTracker.Domain.Entities.CardioExecution", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("DistanceKm")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("numeric(10,3)");
+
+                    b.Property<long>("ElapsedTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ExerciseId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ExerciseName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ImageReference")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("Observation")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset?>("RunningSince")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasFilter("\"FinishedAt\" IS NULL");
+
+                    b.HasIndex("UserId", "FinishedAt");
+
+                    b.ToTable("CardioExecutions");
+                });
+
             modelBuilder.Entity("WorkoutTracker.Domain.Entities.Exercise", b =>
                 {
                     b.Property<int>("Id")
@@ -178,7 +234,12 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.HasIndex("MuscleGroupId", "IsActive");
 
@@ -208,7 +269,7 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
@@ -344,6 +405,10 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                     b.Property<int>("PlannedSets")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("PlannedWeight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<int>("WorkoutExecutionId")
                         .HasColumnType("integer");
 
@@ -364,6 +429,8 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_WorkoutExecutionExercises_PlannedRestSeconds", "\"PlannedRestSeconds\" >= 0");
 
                             t.HasCheckConstraint("CK_WorkoutExecutionExercises_PlannedSets", "\"PlannedSets\" > 0");
+
+                            t.HasCheckConstraint("CK_WorkoutExecutionExercises_PlannedWeight", "\"PlannedWeight\" >= 0");
                         });
                 });
 
@@ -442,6 +509,10 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                     b.Property<int>("Sets")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("SuggestedWeight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<int>("WorkoutId")
                         .HasColumnType("integer");
 
@@ -464,6 +535,8 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_WorkoutExercises_RestSeconds", "\"RestSeconds\" >= 0");
 
                             t.HasCheckConstraint("CK_WorkoutExercises_Sets", "\"Sets\" > 0");
+
+                            t.HasCheckConstraint("CK_WorkoutExercises_SuggestedWeight", "\"SuggestedWeight\" >= 0");
                         });
                 });
 
@@ -741,6 +814,21 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WorkoutTracker.Domain.Entities.CardioExecution", b =>
+                {
+                    b.HasOne("WorkoutTracker.Domain.Entities.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WorkoutTracker.Infrastructure.Identity.WorkoutTrackerUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WorkoutTracker.Domain.Entities.Exercise", b =>
                 {
                     b.HasOne("WorkoutTracker.Domain.Entities.MuscleGroup", "MuscleGroup")
@@ -748,6 +836,11 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                         .HasForeignKey("MuscleGroupId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("WorkoutTracker.Infrastructure.Identity.WorkoutTrackerUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("MuscleGroup");
                 });
@@ -757,8 +850,7 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                     b.HasOne("WorkoutTracker.Infrastructure.Identity.WorkoutTrackerUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("WorkoutTracker.Domain.Entities.Workout", b =>

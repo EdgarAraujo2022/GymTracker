@@ -29,14 +29,17 @@ export class Home {
     const year = month.getFullYear();
     const monthIndex = month.getMonth();
     const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-    const activityDates = new Set(this.data.activities().map(activity => activity.completedAt.slice(0, 10)));
+    const activities = this.data.activities();
     const today = new Date().toISOString().slice(0, 10);
     return [
       ...Array.from({ length: month.getDay() }, () => null),
       ...Array.from({ length: daysInMonth }, (_, index) => {
         const date = new Date(year, monthIndex, index + 1);
         const key = dateKey(date);
-        return { day: index + 1, key, today: key === today, hasActivity: activityDates.has(key), label: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(date) };
+        const dayActivities = activities.filter(activity => activity.completedAt.slice(0, 10) === key);
+        const hasWorkout = dayActivities.some(activity => activity.type !== 'Cardio');
+        const hasCardio = dayActivities.some(activity => activity.type === 'Cardio');
+        return { day: index + 1, key, today: key === today, hasWorkout, hasCardio, label: new Intl.DateTimeFormat('pt-BR', { dateStyle: 'full' }).format(date) };
       }),
     ];
   });

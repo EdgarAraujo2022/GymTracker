@@ -5,17 +5,19 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, map, Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { ExerciseImageDirective } from '../../core/auth/exercise-image.directive';
 import { apiErrorMessage } from '../../data-access/api-error-message';
 import { WorkoutExerciseResponse, WorkoutResponse } from '../../data-access/models/workout-api.model';
 import { ExerciciosDataService } from '../exercicios/exercicios-data.service';
 import { GruposTreinoDataService } from '../grupos-treino/grupos-treino-data.service';
+import { estimatedMinutes } from './workout-duration';
 import { WorkoutsDataService } from './workouts-data.service';
 
 const integer = [Validators.required, Validators.min(1), Validators.max(2147483647), Validators.pattern(/^\d+$/)];
 
 @Component({
   selector: 'app-treinos',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, ExerciseImageDirective],
   templateUrl: './treinos.html',
   styleUrls: ['../grupos-treino/grupos-treino.scss', './treinos.scss'],
 })
@@ -28,10 +30,18 @@ export class Treinos {
   readonly catalog = inject(ExerciciosDataService);
   readonly groupId = toSignal(inject(ActivatedRoute).paramMap.pipe(map(params => Number(params.get('groupId')))), { initialValue: 0 });
   readonly group = computed(() => this.groups.userGroups().find(item => item.id === this.groupId()));
-  readonly workouts = computed(() => this.data.workouts().filter(item => item.workoutGroupId === this.groupId()).sort((a, b) => a.order - b.order || a.id - b.id));
+  readonly workouts = computed(() => this.data.workouts()
+    .filter(item => item.workoutGroupId === this.groupId())
+    .sort((a, b) => a.order - b.order || a.id - b.id)
+    .map(item => ({ ...item, estimatedMinutes: estimatedMinutes(item.exercises) })));
   readonly availableExercises = computed(() => this.catalog.userExercises().filter(item => item.active));
+  readonly muscleGroupFilter = this.fb.nonNullable.control(0);
+  readonly selectedMuscleGroup = toSignal(this.muscleGroupFilter.valueChanges, { initialValue: 0 });
+  readonly filteredExercises = computed(() => this.availableExercises().filter(item =>
+    !this.selectedMuscleGroup() || item.muscleGroupId === this.selectedMuscleGroup()));
   readonly editingId = signal<number | null>(null);
   readonly formVisible = signal(false);
+  readonly prescriptionOpen = signal(false);
   readonly compositionId = signal<number | null>(null);
   readonly composition = computed(() => this.workouts().find(item => item.id === this.compositionId()));
   readonly editingAssociation = signal<WorkoutExerciseResponse | null>(null);
@@ -47,18 +57,23 @@ export class Treinos {
     exerciseId: [0, integer], order: [1, integer], sets: [1, integer],
     repetitions: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(20)]],
     restSeconds: [0, [Validators.required, Validators.min(0), Validators.max(2147483647), Validators.pattern(/^\d+$/)]],
+    suggestedWeight: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(9999999999999999), Validators.pattern(/^\d+(?:\.\d{1,2})?$/)]),
     observation: ['', Validators.maxLength(500)],
   });
 
   constructor() {
     const user = computed(() => this.auth.user()?.id);
     effect(() => { user(); this.groupId(); untracked(() => this.cancel()); });
+    this.muscleGroupFilter.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(groupId => {
+      const selected = this.availableExercises().find(exercise => exercise.id === this.prescription.controls.exerciseId.value);
+      if (groupId && selected && selected.muscleGroupId !== groupId) this.prescription.controls.exerciseId.setValue(0);
+    });
     this.reload();
   }
   reload(): void { this.data.reload(); this.groups.reload(); this.catalog.reload(); }
   cancel(): void {
     this.formVisible.set(false); this.editingId.set(null); this.compositionId.set(null);
-    this.editingAssociation.set(null); this.removingId.set(null); this.feedback.set(null);
+    this.editingAssociation.set(null); this.prescriptionOpen.set(false); this.removingId.set(null); this.feedback.set(null);
   }
   newWorkout(): void {
     this.cancel(); this.metadata.reset({ name: '', description: '', order: Math.max(0, ...this.workouts().map(item => item.order)) + 1 });
@@ -88,29 +103,31 @@ export class Treinos {
   }
   compose(workout: WorkoutResponse): void {
     this.formVisible.set(false); this.editingId.set(null); this.compositionId.set(workout.id);
+    this.prescriptionOpen.set(false); this.removingId.set(null);
     this.resetPrescription();
   }
   editExercise(item: WorkoutExerciseResponse): void {
-    this.editingAssociation.set(item); this.removingId.set(null);
+    this.editingAssociation.set(item); this.prescriptionOpen.set(true); this.removingId.set(null);
     this.prescription.reset({ exerciseId: item.exerciseId, order: item.order, sets: item.sets,
-      repetitions: item.repetitions, restSeconds: item.restSeconds, observation: item.observation ?? '' });
+      repetitions: item.repetitions, restSeconds: item.restSeconds, suggestedWeight: item.suggestedWeight, observation: item.observation ?? '' });
   }
   resetPrescription(): void {
     this.editingAssociation.set(null);
+    this.muscleGroupFilter.reset(0);
     this.prescription.reset({ exerciseId: 0, order: Math.max(0, ...(this.composition()?.exercises.map(item => item.order) ?? [])) + 1,
-      sets: 1, repetitions: '', restSeconds: 0, observation: '' });
+      sets: 1, repetitions: '', restSeconds: 0, suggestedWeight: null, observation: '' });
   }
   saveExercise(): void {
     const workout = this.composition();
     if (!workout || this.busy()) return;
     this.prescription.markAllAsTouched();
     if (this.prescription.invalid) {
-      this.feedback.set({ type: 'error', message: 'Revise a prescrição: ordem e séries positivas, repetições obrigatórias e descanso não negativo.' }); return;
+      this.feedback.set({ type: 'error', message: 'Revise os campos da prescrição antes de salvar.' }); return;
     }
     const { exerciseId, ...config } = this.prescription.getRawValue();
     const editing = this.editingAssociation();
     this.run(editing ? this.data.updateExercise(workout.id, editing.id, config) : this.data.addExercise(workout.id, Number(exerciseId), config),
-      'Composição atualizada.', () => this.resetPrescription());
+      'Composição atualizada.', () => { this.resetPrescription(); this.prescriptionOpen.set(false); });
   }
   removeExercise(id: number): void {
     const workout = this.composition();

@@ -16,11 +16,12 @@ export interface RegisterAccount {
   privacyPolicyVersion: string;
 }
 
-export type RegisterResult = 'created' | 'email-taken';
+export type RegisterResult = 'created' | 'created-without-confirmation' | 'email-taken';
 
 export interface RegistrationPolicy {
   terms: string;
   privacyPolicy: string;
+  emailConfirmationRequired: boolean;
 }
 
 export interface AuthSession {
@@ -30,9 +31,21 @@ export interface AuthSession {
   user: AuthUser;
 }
 
+export interface GoogleChallenge {
+  clientId: string;
+  nonce: string;
+}
+
+export type GoogleLoginResult =
+  | { kind: 'authenticated'; session: AuthSession }
+  | { kind: 'consent-required' }
+  | { kind: 'existing-email' };
+
 export interface AuthGateway {
   registrationPolicy(): Observable<RegistrationPolicy>;
   login(email: string, password: string): Observable<AuthSession | null>;
+  googleChallenge(): Observable<GoogleChallenge>;
+  googleLogin(credential: string, policy?: RegistrationPolicy): Observable<GoogleLoginResult>;
   register(account: RegisterAccount): Observable<RegisterResult>;
   refresh(): Observable<AuthSession | null>;
   logout(): Observable<void>;

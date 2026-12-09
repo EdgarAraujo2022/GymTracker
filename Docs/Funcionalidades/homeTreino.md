@@ -157,9 +157,11 @@ O calendário deverá considerar corretamente a quantidade de dias de cada mês 
 
 As informações do calendário deverão ser obtidas a partir dos registros de execução das atividades.
 
-Inicialmente, deverão ser considerados os registros de musculação.
+São considerados os registros concluídos de musculação e cardio. O calendário identifica os tipos por cores e por texto; ao selecionar uma data, cada atividade abre seus próprios detalhes. IDs de tipos diferentes não identificam a mesma atividade.
 
-A estrutura deverá permitir incluir posteriormente os registros de cardio.
+O acesso **Iniciar ou registrar cardio** fica no cabeçalho da Home, inclusive após finalizar um treino e voltar a ela. Também pode ser usado em dias sem musculação. A atividade permite escolher um exercício ativo do grupo padrão Cardio, iniciar um cronômetro ou informar manualmente a duração. Distância em quilômetros e observação são opcionais.
+
+O cronômetro continua ao sair da tela, pode ser pausado e retomado e fica salvo no servidor. Existe no máximo um cardio em andamento por usuário. É possível descartá-lo mediante confirmação, sem adicioná-lo ao calendário. Só a finalização adiciona a atividade ao calendário; o registro manual usa o instante atual do servidor. O cardio não altera o ciclo de treinos. Nome e imagem são preservados na execução para consulta posterior.
 
 ## 6. Regras e comportamentos
 
@@ -248,7 +250,7 @@ Resposta: Sim, pode destacar com as cores
 
 ## 11. Implementação inicial no backend
 
-- `GET /api/home?month={m}&year={a}` retorna o grupo atual do usuário autenticado, até cinco treinos ativos e as execuções finalizadas do mês.
+- `GET /api/home?month={m}&year={a}` retorna o grupo atual do usuário autenticado, até cinco treinos ativos e as execuções de treino e cardio finalizadas no mês, identificadas por tipo.
 - A situação concluída dos treinos considera somente execuções finalizadas no ciclo atual do grupo; a resposta também informa eventual execução em andamento para permitir retomada. O calendário mantém o histórico independentemente do grupo atual.
 - `POST /api/home/workout-groups/{id}/cycle/reset` inicia um novo ciclo sem excluir execuções anteriores. A API só permite reiniciar quando todos os treinos ativos do grupo foram concluídos e não existe execução em andamento.
 - O calendário retorna horários em `DateTimeOffset` UTC e filtra os limites do mês em UTC. A conversão para a data local do navegador e a definição de fuso por usuário permanecem pendentes.

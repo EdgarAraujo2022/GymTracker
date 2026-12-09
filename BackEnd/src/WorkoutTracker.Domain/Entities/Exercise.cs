@@ -4,13 +4,17 @@ public sealed class Exercise
 {
     private Exercise() { }
 
-    private Exercise(int muscleGroupId, string name, string? description)
+    private Exercise(Guid userId, int muscleGroupId, string name, string? description)
     {
+        if (userId == Guid.Empty)
+            throw new ArgumentException("Um usuário é obrigatório.", nameof(userId));
+        UserId = userId;
         Update(muscleGroupId, name, description);
         IsActive = true;
     }
 
     public int Id { get; private set; }
+    public Guid? UserId { get; private set; }
     public int MuscleGroupId { get; private set; }
     public MuscleGroup MuscleGroup { get; private set; } = null!;
     public string Name { get; private set; } = string.Empty;
@@ -18,8 +22,8 @@ public sealed class Exercise
     public bool IsActive { get; private set; }
     public string? ImageReference { get; private set; }
 
-    public static Exercise Create(int muscleGroupId, string name, string? description) =>
-        new(muscleGroupId, name, description);
+    public static Exercise Create(Guid userId, int muscleGroupId, string name, string? description) =>
+        new(userId, muscleGroupId, name, description);
 
     public void Update(int muscleGroupId, string name, string? description)
     {
@@ -36,4 +40,6 @@ public sealed class Exercise
     }
 
     public void SetActive(bool active) => IsActive = active;
+
+    public void SetImageReference(string? reference) => ImageReference = reference;
 }

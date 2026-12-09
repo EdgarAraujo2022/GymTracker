@@ -4,16 +4,18 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, forkJoin, interval, map } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { ExerciseImageDirective } from '../../core/auth/exercise-image.directive';
 import { apiErrorMessage } from '../../data-access/api-error-message';
 import { ExerciseHistoryResponse, WorkoutExecutionResponse, WorkoutResponse } from '../../data-access/models/workout-api.model';
 import { GruposTreinoDataService } from '../grupos-treino/grupos-treino-data.service';
 import { WorkoutExecutionService } from '../execucao-treino/workout-execution.service';
 import { WorkoutsDataService } from './workouts-data.service';
+import { estimatedMinutes } from './workout-duration';
 import { ExerciseHistory } from '../execucao-treino/exercise-history';
 
 @Component({
   selector: 'app-detalhes-treino',
-  imports: [DatePipe, RouterLink, ExerciseHistory],
+  imports: [DatePipe, RouterLink, ExerciseHistory, ExerciseImageDirective],
   templateUrl: './detalhes-treino.html',
   styleUrl: './detalhes-treino.scss',
 })
@@ -44,11 +46,12 @@ export class DetalhesTreino {
   readonly planned = computed(() => {
     const active = this.activeForWorkout();
     return active ? active.exercises.map(item => ({
-      id: item.id, exerciseId: item.exerciseId, exerciseName: item.exerciseName, imageReference: item.imageReference,
+      id: item.id, exerciseId: item.exerciseId, exerciseName: item.exerciseName, exerciseDescription: item.exerciseDescription, imageReference: item.imageReference,
       sets: item.plannedSets, repetitions: item.plannedRepetitions,
-      restSeconds: item.plannedRestSeconds, observation: item.plannedObservation,
+      restSeconds: item.plannedRestSeconds, observation: item.plannedObservation, suggestedWeight: item.plannedWeight,
     })) : this.workout()?.exercises ?? [];
   });
+  readonly durationEstimate = computed(() => estimatedMinutes(this.planned()));
   readonly progress = computed(() => {
     const active = this.activeForWorkout();
     const total = this.planned().reduce((sum, item) => sum + item.sets, 0);

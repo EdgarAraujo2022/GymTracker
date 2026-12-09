@@ -2,6 +2,7 @@
 @token = token-do-usuario
 @id = 1
 @muscleGroupId = 1
+@version = 00000000000000000000000000000000
 
 ### Criar
 POST {{baseUrl}}/api/exercises
@@ -35,6 +36,26 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "isActive": false }
+
+### Enviar ou substituir imagem pessoal (ajuste o caminho do arquivo)
+PUT {{baseUrl}}/api/exercises/{{id}}/image
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=exercise-image
+
+--exercise-image
+Content-Disposition: form-data; name="file"; filename="imagem.png"
+Content-Type: image/png
+
+< ./imagem.png
+--exercise-image--
+
+### Consultar versão da imagem (use a referência devolvida pela API)
+GET {{baseUrl}}/api/exercises/{{id}}/images/{{version}}/png
+Authorization: Bearer {{token}}
+
+### Remover imagem atual
+DELETE {{baseUrl}}/api/exercises/{{id}}/image
+Authorization: Bearer {{token}}
 
 ### Consultar exercício inexistente
 GET {{baseUrl}}/api/exercises/2147483647

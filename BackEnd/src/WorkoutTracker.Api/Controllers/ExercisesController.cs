@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WorkoutTracker.Api.Contracts;
+using WorkoutTracker.Api.Services;
 using WorkoutTracker.Application.Features.Exercises;
 using WorkoutTracker.Application.Features.WorkoutExecution;
 
@@ -9,8 +10,38 @@ namespace WorkoutTracker.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/exercises")]
-public sealed class ExercisesController(IExerciseUseCases exercises, IWorkoutExecutionUseCases executions) : ControllerBase
+public sealed class ExercisesController(IExerciseUseCases exercises, IWorkoutExecutionUseCases executions, IExerciseImageService images) : ControllerBase
 {
+    [HttpPut("{id:int}/image")]
+    [RequestSizeLimit(10 * 1024 * 1024 + 65536)]
+    [ProducesResponseType(typeof(ExerciseResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UploadImage(int id, IFormFile file, CancellationToken cancellationToken)
+    {
+        var (exercise, invalid) = await images.SaveAsync(id, file, cancellationToken);
+        if (invalid) return Problem(statusCode: 400, title: "Selecione uma imagem JPEG ou PNG válida de até 10 MB e 100 megapixels.");
+        return exercise is null ? Missing() : Ok(exercise);
+    }
+
+    [HttpDelete("{id:int}/image")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveImage(int id, CancellationToken cancellationToken) =>
+        await images.RemoveAsync(id, cancellationToken) is null ? Missing() : NoContent();
+
+    [HttpGet("{id:int}/images/{version:guid}/{extension}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetImage(int id, Guid version, string extension, CancellationToken cancellationToken)
+    {
+        var image = await images.OpenAsync(id, version, extension, cancellationToken);
+        if (image is null) return Missing();
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(image.Value.Stream, image.Value.ContentType);
+    }
+
     [HttpGet("{id:int}/history")]
     [ProducesResponseType(typeof(IReadOnlyList<ExerciseHistoryResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

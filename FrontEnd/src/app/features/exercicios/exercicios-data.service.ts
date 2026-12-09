@@ -14,8 +14,9 @@ interface ExerciseResponse {
   description: string | null;
   isActive: boolean;
   imageReference: string | null;
+  isDefault: boolean;
 }
-type Exercise = Exercicio & { muscleGroupName: string };
+type Exercise = Exercicio & { muscleGroupName: string; isDefault: boolean };
 const url = '/api/exercises';
 
 @Injectable({ providedIn: 'root' })
@@ -25,9 +26,11 @@ export class ExerciciosDataService {
   private readonly collection = new OwnedApiCollection<ExerciseResponse, Exercise>(
     this.http, inject(AuthService), `${url}?includeInactive=true`,
     exercise => ({ id: exercise.id, muscleGroupId: exercise.muscleGroupId, muscleGroupName: exercise.muscleGroupName,
-      name: exercise.name, description: exercise.description ?? '', active: exercise.isActive, photo: null }),
+      name: exercise.name, description: exercise.description ?? '', active: exercise.isActive,
+      photo: exercise.imageReference, isDefault: exercise.isDefault }),
   );
   readonly availableMuscleGroups = this.muscleGroups.availableGroups;
+  readonly allMuscleGroups = this.muscleGroups.userGroups;
   readonly userExercises = computed(() => this.collection.items().map(exercise => ({
     ...exercise,
     muscleGroupName: this.muscleGroups.userGroups().find(group => group.id === exercise.muscleGroupId)?.name ?? exercise.muscleGroupName,
@@ -39,6 +42,16 @@ export class ExerciciosDataService {
   isAvailable(id: number | null): boolean { return this.availableMuscleGroups().some(group => group.id === id); }
   createExercise(exercise: Pick<Exercicio, 'muscleGroupId' | 'name' | 'description'>) {
     return this.collection.write(this.http.post<ExerciseResponse>(url, exercise));
+  }
+  uploadImage(id: number, file: File) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.collection.write(this.http.put<ExerciseResponse>(`${url}/${id}/image`, body));
+  }
+  removeImage(id: number) {
+    return this.http.delete<void>(`${url}/${id}/image`).pipe(
+      switchMap(() => this.collection.write(this.http.get<ExerciseResponse>(`${url}/${id}`))),
+    );
   }
   updateExercise(id: number, changes: Pick<Exercicio, 'muscleGroupId' | 'name' | 'description' | 'active'>, statusChanged: boolean, detailsChanged: boolean) {
     const { muscleGroupId, name, description, active } = changes;

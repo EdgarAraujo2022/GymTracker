@@ -15,11 +15,18 @@
       @if (success()) {
         <div class="success-message" role="status">
           <strong>Cadastro realizado.</strong>
-          <p>Seu e-mail está pendente de confirmação. Confirme o endereço antes de entrar.</p>
+          @if (confirmationRequired()) {
+            <p>Seu e-mail está pendente de confirmação. Confirme o endereço antes de entrar.</p>
             @if (isDevelopment) { <p>A mensagem de confirmação foi registrada na caixa de saída de desenvolvimento. <a href="/api/dev/emails" target="_blank" rel="noreferrer">Abrir mensagem</a></p> }
+          } @else {
+            <p>Você já pode entrar. Seu e-mail ainda não foi verificado e a recuperação de senha por e-mail está temporariamente indisponível.</p>
+          }
         </div>
         <p class="signup"><a routerLink="/entrar">Voltar para o login</a></p>
       } @else {
+        @if (policy() && !policy()!.emailConfirmationRequired) {
+          <p class="terms-note">O e-mail não será verificado agora. A recuperação de senha por e-mail está temporariamente indisponível.</p>
+        }
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="field">
             <label for="name">Nome</label>

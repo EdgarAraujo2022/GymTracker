@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using WorkoutTracker.Application.Abstractions;
+using WorkoutTracker.Application.Features.Authentication;
 using WorkoutTracker.Infrastructure.Persistence;
 
 namespace WorkoutTracker.Infrastructure.Authentication;
@@ -11,7 +12,8 @@ namespace WorkoutTracker.Infrastructure.Authentication;
 public sealed class RefreshSessionService(
     WorkoutTrackerDbContext dbContext,
     IClock clock,
-    IOptions<SessionOptions> options) : IRefreshSessionService
+    IOptions<SessionOptions> options,
+    AuthenticationPolicy authenticationPolicy) : IRefreshSessionService
 {
     private readonly SessionOptions _options = options.Value;
 
@@ -77,7 +79,7 @@ public sealed class RefreshSessionService(
         }
 
         var activeUser = await dbContext.Users.AnyAsync(
-            user => user.Id == session.UserId && user.IsActive && user.EmailConfirmed,
+            user => user.Id == session.UserId && user.IsActive && (user.EmailConfirmed || authenticationPolicy.AllowUnverifiedEmail),
             cancellationToken);
         if (tokenRecord.RevokedAt is not null
             || session.RevokedAt is not null
@@ -185,7 +187,7 @@ public sealed class RefreshSessionService(
             || session.IdleExpiresAt <= now
             || session.AbsoluteExpiresAt <= now
             || !session.User.IsActive
-            || !session.User.EmailConfirmed)
+            || (!session.User.EmailConfirmed && !authenticationPolicy.AllowUnverifiedEmail))
         {
             Revoke(session, now);
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -207,7 +209,9 @@ public sealed class RefreshSessionService(
                 item => item.Id == sessionId
                     && item.RevokedAt == null
                     && item.IdleExpiresAt > clock.UtcNow
-                    && item.AbsoluteExpiresAt > clock.UtcNow,
+                    && item.AbsoluteExpiresAt > clock.UtcNow
+                    && item.User.IsActive
+                    && (item.User.EmailConfirmed || authenticationPolicy.AllowUnverifiedEmail),
                 cancellationToken);
         }
     }

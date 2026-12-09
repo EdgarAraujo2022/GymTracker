@@ -8,7 +8,7 @@
 [Referências do Login](../Design/referencias/login/)
 
 - Todos os arquivos
-- Ja deixar preparado autenticação usando rede social, porem, nessa primeira entrega vamos deixar desabilidade
+- Login Google disponível quando configurado; Apple permanece indisponível.
 - Ideia de autenticação criar um padrao de cores e letras conforme as melhores praticas de UX
 
 ## 1. Objetivo
@@ -17,7 +17,7 @@ Disponibilizar mecanismos seguros de cadastro, autenticação e gerenciamento de
 
 Cada usuário deverá possuir sua própria conta, permitindo que seus grupos de treino, exercícios, execuções, históricos e demais informações sejam associados exclusivamente a ele.
 
-O sistema utilizará autenticação tradicional por e-mail e senha.
+O sistema utiliza autenticação por e-mail e senha e, quando configurado, login Google.
 
 A estrutura deverá permitir a evolução futura para múltiplos usuários, mantendo o isolamento dos dados de cada conta.
 
@@ -33,7 +33,16 @@ A tela inicial de acesso deverá apresentar:
 - Link Esqueci minha senha.
 - Link Criar conta.
 
-Na implementação atual, as opções visuais do Google e da Apple estão identificadas como futuras e não são interativas.
+Na implementação atual, Google pode ser usado quando configurado; Apple permanece identificado como futuro e não é interativo.
+
+### 2.2. Login Google
+
+- O botão oficial inicia o acesso com uma conta Google. O backend valida a credencial, o cliente configurado e o nonce antes de criar a sessão.
+- Na primeira entrada, a criação da conta exige aceite explícito das versões atuais dos termos e da política de privacidade. Contas já criadas com Google entram sem repetir o aceite.
+- O vínculo usa o identificador estável da conta Google, não o endereço de e-mail. Se o e-mail já estiver cadastrado sem esse vínculo, a operação é bloqueada e a pessoa é orientada a entrar com e-mail e senha. Não há vinculação automática ou manual nesta etapa.
+- Contas criadas pelo Google não possuem senha local; devem continuar entrando pelo Google. A recuperação de senha do aplicativo não cria senha para essas contas.
+- A aplicação exige que o Google informe o e-mail como verificado. A propriedade de endereços externos ao Google pode mudar; o e-mail não é utilizado para vincular contas existentes.
+- O acesso pode ser desabilitado deixando o ID do cliente sem configuração. A configuração e os requisitos de publicação estão no [README do backend](../../BackEnd/README.md).
 
 ### 2.1. Login com e-mail e senha
 
@@ -47,7 +56,7 @@ Após a autenticação bem-sucedida:
 
 Em caso de falha, apresentar uma mensagem genérica de credenciais inválidas.
 
-Contas com endereço de e-mail pendente de confirmação não poderão acessar as funcionalidades protegidas do sistema.
+Por padrão, contas com endereço de e-mail pendente de confirmação não poderão acessar as funcionalidades protegidas. A exceção temporária configurável está descrita na seção 3.5.
 
 ## 3. Cadastro de Usuário
 
@@ -71,7 +80,7 @@ O usuário deverá conseguir criar uma conta utilizando e-mail e senha.
 - A confirmação da senha deverá ser igual à senha informada.
 - O usuário deverá aceitar os termos e a política de privacidade.
 - A senha nunca deverá ser armazenada em texto puro.
-- Após o cadastro, deverá ser enviado um e-mail para confirmação do endereço.
+- Por padrão, após o cadastro deverá ser enviado um e-mail para confirmação do endereço.
 - A conta deverá possuir situação de e-mail pendente até a confirmação.
 
 ### 3.3. Confirmação de e-mail
@@ -86,7 +95,7 @@ Ao acessar o link:
 
 O link deverá possuir prazo de validade e ser de utilização única.
 
-Enquanto o endereço não estiver confirmado, o usuário não poderá utilizar as funcionalidades protegidas do sistema.
+Por padrão, enquanto o endereço não estiver confirmado, o usuário não poderá utilizar as funcionalidades protegidas do sistema.
 
 ### 3.4. Confirmação no ambiente de desenvolvimento
 
@@ -102,6 +111,14 @@ Para confirmar uma conta no ambiente local:
 As mensagens são perdidas quando a API reinicia, mas isso não apaga a conta. Se a mensagem não estiver mais disponível ou o link tiver expirado, acessar [a tela de confirmação local](http://localhost:4200/confirmar-email), solicitar o reenvio e consultar novamente a caixa de saída.
 
 Esse recurso existe somente em Development e contém links com tokens de confirmação ou recuperação; não deve ser exposto em homologação ou produção. O provedor de envio real ainda precisa ser escolhido e configurado.
+
+### 3.5. Cadastro temporário sem e-mail
+
+Uma opção administrativa, desligada por padrão, permite cadastrar e entrar sem enviar confirmação. O e-mail continua não verificado; a tela avisa que a recuperação de senha por e-mail está indisponível. Reenvio e recuperação retornam indisponibilidade, independentemente da existência da conta. O usuário deve guardar a senha.
+
+Ao desligar a opção e reiniciar a API, contas não verificadas voltam a ser bloqueadas e suas sessões são recusadas ou revogadas na próxima utilização. É necessário configurar o envio de e-mail para solicitar a confirmação. Recuperação de senha não é enviada nem aceita para contas ainda não confirmadas.
+
+**Risco:** sem verificação, qualquer pessoa pode cadastrar um endereço de outra pessoa. Confirmar posteriormente apenas demonstra acesso ao e-mail, não que o titular do e-mail seja o autor dos dados já cadastrados; após a confirmação, a recuperação pode dar acesso a esses dados. Antes de disponibilizar esse modo a usuários reais ou reativar a confirmação para contas existentes, é necessário decidir um fluxo seguro para titularidade e possíveis disputas. A opção não substitui verificação de identidade nem autoriza uso das minutas legais em produção. Configuração e limitações estão no [README do backend](../../BackEnd/README.md).
 
 ## 4. Recuperação de Senha
 
@@ -123,6 +140,7 @@ A tela deverá disponibilizar a opção de recuperação de senha.
 - O sistema não deverá revelar se o endereço informado possui ou não cadastro.
 - Após a alteração, o usuário poderá realizar login com a nova senha.
 - Tokens de recuperação utilizados ou expirados não poderão ser reutilizados.
+- A recuperação exige e-mail confirmado; quando o envio estiver indisponível, a API informa indisponibilidade sem indicar se a conta existe.
 
 ## 5. Gerenciamento da Conta
 
@@ -279,7 +297,7 @@ A interface deverá contemplar os seguintes estados:
 - [ ] O usuário consegue criar uma conta.
 - [ ] O sistema valida os dados do cadastro.
 - [ ] O usuário consegue confirmar seu endereço de e-mail.
-- [ ] Contas com e-mail pendente não conseguem acessar funcionalidades protegidas.
+- [ ] Por padrão, contas com e-mail pendente não conseguem acessar funcionalidades protegidas; a exceção temporária é configurável.
 - [ ] O usuário consegue recuperar sua senha.
 - [ ] O usuário consegue alterar os dados básicos da conta.
 - [ ] A alteração de e-mail exige confirmação do novo endereço.
@@ -310,10 +328,14 @@ Decisões aplicadas nesta etapa:
 - A sessão expira após 120 minutos sem atividade autenticada. O limite absoluto é configurável e inicia em 30 dias. Não há opção “permanecer conectado” nesta entrega.
 - O access token JWT expira em 15 minutos. O refresh token é rotacionado, armazenado como hash e transportado em cookie HttpOnly; operações que usam o cookie validam a origem.
 - Em Development, mensagens de e-mail ficam somente em uma caixa de saída em memória, consultável em endpoint restrito ao ambiente. Nenhum provedor de e-mail para homologação ou produção foi definido.
+- O modo temporário sem confirmação pode ser ativado explicitamente; as limitações e os riscos estão na seção 3.5.
+- O acesso Google usa o vínculo de login do Identity, valida a credencial no backend e não associa contas existentes pelo e-mail.
 - O aceite das versões dos termos e da política é configuração externa obrigatória e fica registrado com data/hora UTC. As minutas `draft-1` estão em `Docs/Legal/` e foram configuradas somente no ambiente local para testes; não estão aprovadas para usuários reais nem para produção.
 - O comportamento de expiração durante execução de treino continua pendente; nesta etapa não existe exceção de sessão para execução.
 
 O Angular utiliza a API para cadastro, login, confirmação e reenvio de e-mail, recuperação e redefinição de senha, renovação de sessão e logout. O access token fica apenas em memória e o refresh token é transportado em cookie HttpOnly. Os módulos de grupos, exercícios, treinos, Home e execução também usam APIs autenticadas.
+
+Ao receber `401` em uma requisição autenticada, o frontend tenta renovar a sessão e repete a requisição se a renovação for bem-sucedida. Requisições simultâneas compartilham a renovação. Se o servidor confirmar que a sessão expirou ou foi revogada, os dados de autenticação em memória são limpos e o usuário é direcionado ao login com uma mensagem. A verificação ocorre ao acessar uma página protegida ou fazer uma requisição, não por temporizador enquanto a tela está parada. Falhas de conexão ou do servidor não são tratadas como expiração; ao restaurar uma sessão em uma página protegida, o login informa que não foi possível verificá-la.
 
 Os contratos completos e instruções de configuração estão no [README do backend](../../BackEnd/README.md).
 
@@ -334,6 +356,7 @@ Os itens abaixo continuam abertos. As configurações locais já realizadas e os
 
 - Substituir em cada ambiente as versões locais `draft-1` pelos identificadores das versões legais aprovadas. O cadastro responde `503` quando as versões não estão configuradas.
 - Escolher e configurar o provedor de envio de e-mail para homologação e produção; atualmente só há caixa de saída em memória em Development.
+- Definir como resolver titularidade e disputas de contas criadas sem verificação antes de migrá-las para confirmação obrigatória.
 - Definir armazenamento persistente e compartilhado das chaves ASP.NET Data Protection para validar tokens após reinícios e entre instâncias.
 - Definir os segredos, rotação de chaves JWT, issuer, audience, origens CORS e configuração HTTPS/cookies dos ambientes de homologação e produção.
 - Avaliar se será necessário endpoint para revogar explicitamente todas as sessões de um usuário; a alteração de senha já revoga as demais sessões.

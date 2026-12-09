@@ -26,21 +26,64 @@
   }
 
   <section class="exercises-section" aria-labelledby="exercises-title">
-    <div class="section-heading"><h3 id="exercises-title">Seus exercícios</h3><span>{{ data.userExercises().length }} {{ data.userExercises().length === 1 ? 'exercício' : 'exercícios' }}</span></div>
+    <div class="section-heading">
+      <h3 id="exercises-title">Exercícios disponíveis</h3>
+      <div class="exercise-toolbar">
+        <span aria-live="polite">{{ filteredExercises().length }} {{ filteredExercises().length === 1 ? 'exercício' : 'exercícios' }}</span>
+        <button class="filter-toggle" type="button" [class.has-filters]="activeFilterCount() > 0" [attr.aria-expanded]="filtersOpen()" [attr.aria-label]="activeFilterCount() ? 'Filtros, ' + activeFilterCount() + (activeFilterCount() === 1 ? ' ativo' : ' ativos') : 'Filtros'" aria-controls="exercise-filters" title="Filtros" (click)="filtersOpen.set(!filtersOpen())">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6.5 7.3V19l-3-1.5v-5.2z" /></svg>
+          @if (activeFilterCount()) { <span aria-hidden="true">{{ activeFilterCount() }}</span> }
+        </button>
+      </div>
+    </div>
+    <form id="exercise-filters" class="exercise-filters" [hidden]="!filtersOpen()" [formGroup]="filters" aria-label="Filtros de exercícios">
+      <fieldset [disabled]="editingId() !== null || busy()">
+        <div class="field">
+          <label for="filter-exercise-name">Nome</label>
+          <input id="filter-exercise-name" type="search" formControlName="name" placeholder="Buscar exercício">
+        </div>
+        <div class="field">
+          <label for="filter-muscle-group">Grupo muscular</label>
+          <select id="filter-muscle-group" formControlName="muscleGroupId">
+            <option [ngValue]="null">Todos os grupos</option>
+            @for (group of data.allMuscleGroups(); track group.id) {
+              <option [ngValue]="group.id">{{ group.name }}{{ group.isDefault ? ' (padrão)' : ' (pessoal)' }}{{ group.active ? '' : ' (inativo)' }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-exercise-status">Situação</label>
+          <select id="filter-exercise-status" formControlName="status">
+            <option value="all">Todos</option>
+            <option value="active">Ativos</option>
+            <option value="inactive">Inativos</option>
+          </select>
+        </div>
+        <button class="text-button" type="button" (click)="filters.reset({ name: '', muscleGroupId: null, status: 'all' })">Limpar filtros</button>
+      </fieldset>
+      @if (editingId() !== null) { <p class="field-help">Conclua ou cancele a edição para alterar os filtros.</p> }
+    </form>
     @if (data.loading() || data.error()) {
-    } @else if (data.userExercises().length) {
+    } @else if (filteredExercises().length) {
       <div class="exercise-list">
-        @for (exercise of data.userExercises(); track exercise.id) {
+        @for (exercise of filteredExercises(); track exercise.id) {
           <div class="exercise-entry">
             <article class="exercise-card" [class.inactive]="!exercise.active">
-              <img class="exercise-image" [src]="exercise.photo || defaultImage" [alt]="'Imagem de ' + exercise.name">
+              <img class="exercise-image" [appExerciseImage]="exercise.photo" [alt]="'Imagem de ' + exercise.name">
               <div class="card-content">
                 <div class="card-heading">
                   <div class="exercise-title"><h4>{{ exercise.name }}</h4><p>{{ exercise.muscleGroupName }}</p></div>
-                  <span class="status-badge" [class.status-inactive]="!exercise.active"><span class="status-dot" aria-hidden="true"></span>{{ exercise.active ? 'Ativo' : 'Inativo' }}</span>
+                  <div class="card-badges">
+                    @if (!exercise.isDefault || !exercise.active) {
+                      <span class="status-badge" [class.status-inactive]="!exercise.active"><span class="status-dot" aria-hidden="true"></span>{{ exercise.active ? 'Ativo' : 'Inativo' }}</span>
+                    }
+                    @if (exercise.isDefault) { <span class="default-badge">Padrão</span> }
+                  </div>
                 </div>
                 @if (exercise.description) { <p class="exercise-description">{{ exercise.description }}</p> }
-                <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar exercício" title="Editar exercício" (click)="editExercise(exercise)"><span aria-hidden="true">✎</span><span>Editar</span></button>
+                @if (!exercise.isDefault) {
+                  <button class="icon-action" type="button" [disabled]="busy()" aria-label="Editar exercício" title="Editar exercício" (click)="editExercise(exercise)"><span aria-hidden="true">✎</span><span>Editar</span></button>
+                }
               </div>
             </article>
             @if (formVisible() && editingId() === exercise.id) {
@@ -49,6 +92,8 @@
           </div>
         }
       </div>
+    } @else if (data.userExercises().length) {
+      <div class="empty-state" role="status"><h4>Nenhum exercício encontrado</h4><p>Tente ajustar ou limpar os filtros.</p></div>
     } @else {
       <div class="empty-state"><span class="empty-mark" aria-hidden="true">WT</span><h4>Nenhum exercício cadastrado</h4><p>Adicione um exercício para começar a organizar seu catálogo.</p>@if (!formVisible()) { <button class="text-button" type="button" (click)="addExercise()">Adicionar exercício</button> }</div>
     }
@@ -88,11 +133,14 @@
         </div>
 
         <div class="photo-editor">
-          <div class="photo-preview"><img [src]="defaultImage" alt="Imagem padrão do exercício"></div>
+          <div class="photo-preview"><img [appExerciseImage]="imagePreview()" alt="Pré-visualização da imagem do exercício"></div>
           <div class="photo-controls">
             <span class="field-label">Imagem</span>
-            <span class="field-help">Seleção de imagem temporariamente indisponível. A imagem padrão será usada.</span>
-            <button type="button" class="file-button" disabled>Selecionar imagem</button>
+            <span class="field-help">JPEG ou PNG de até 10 MB e 100 megapixels.</span>
+            <input #imageInput type="file" accept="image/jpeg,image/png" hidden (change)="selectImage($event)">
+            <button type="button" class="file-button" (click)="imageInput.click()">Selecionar imagem</button>
+            @if (imagePreview() || imageError()) { <button type="button" class="text-button" (click)="removeImage()">Remover imagem</button> }
+            @if (imageError()) { <span class="field-error" role="alert">{{ imageError() }}</span> }
           </div>
         </div>
 

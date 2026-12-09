@@ -25,8 +25,11 @@ Ao acessar um treino, o sistema deverá apresentar:
 
 - Nome do grupo de treino.
 - Nome do treino, por exemplo: Treino A.
+- Tempo estimado, usando a mesma regra dos cards de [Treinos](./treinos.md).
 - Lista de exercícios cadastrados.
 - Botão para começar o treino.
+
+Com uma execução ativa, a estimativa usa o planejamento preservado nessa execução; ela representa a duração total estimada, não o tempo restante. Quando não é possível calculá-la, a tela informa que está indisponível.
 
 ### 2.2. Lista de exercícios
 
@@ -34,8 +37,12 @@ Cada exercício deverá ser apresentado em um card ou item visual contendo:
 
 - Imagem do exercício.
 - Nome do exercício.
+- Descrição do exercício, quando disponível.
 - Quantidade de séries e repetições sugeridas.
+- Peso sugerido, quando informado.
 - Indicador de situação, quando o treino já estiver em execução.
+
+A imagem aparece inteira em uma área quadrada com borda, ao lado das informações; quando ausente, é usada a imagem padrão de exercício. Durante uma execução ativa, imagem e descrição são as preservadas no snapshot.
 
 Exemplo:
 
@@ -84,6 +91,7 @@ No início da tela, apresentar:
 - Imagem do exercício.
 - Nome do exercício.
 - Séries e repetições sugeridas.
+- Peso sugerido em kg, quando informado.
 - Informações de progresso da execução.
 
 Exemplo:
@@ -154,6 +162,8 @@ Exemplo:
 - Carga utilizada: 80 kg.
 
 O registro deverá preservar o resultado real, sem alterar automaticamente a configuração original do exercício.
+
+O peso sugerido é apenas uma referência opcional: a carga realizada pode ser maior ou menor. O campo de carga de uma nova série começa vazio; editar uma série salva mostra sua carga registrada.
 
 Essa informação será importante para acompanhar a evolução e avaliar a possibilidade de aumentar a carga nos próximos treinos.
 
@@ -320,7 +330,7 @@ Resposta: O backend permite editar a composição e os dados cadastrais ou inati
 
 ## 10. Implementação no frontend
 
-- A Home abre os detalhes pelo ID do treino ou retoma uma execução ativa pelo seu ID. Os detalhes mostram grupo, exercícios, imagem, séries, repetições, descanso e observações disponíveis.
+- A Home abre os detalhes pelo ID do treino ou retoma uma execução ativa pelo seu ID. Os detalhes mostram grupo, exercícios, imagem, descrição, séries, repetições, descanso e observações disponíveis.
 - Ao iniciar, a execução guarda uma cópia do planejamento. Resultados de séries não alteram a configuração original.
 - Séries planejadas são registradas individualmente. É possível adicionar séries extras; finalizar com séries pendentes mantém o progresso abaixo de 100%.
 - O descanso inicia automaticamente ao salvar uma série. A contagem usa o horário de registro da última série persistida e o descanso previsto no snapshot; a assinatura de atualização da tela é encerrada ao sair dela.
@@ -338,7 +348,8 @@ Resposta: O backend permite editar a composição e os dados cadastrais ou inati
 ## 11. Implementação inicial no backend
 
 - Endpoints autenticados: `POST /api/workout-executions`, `GET /api/workout-executions/{id}`, `PUT /api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` e `POST /api/workout-executions/{id}/finish`.
-- O início copia nome do treino e grupo, nome/descrição/imagem do exercício e séries, repetições, descanso e observação planejados. Alterações posteriores nos cadastros não reescrevem execuções já criadas.
+- O início copia nome do treino e grupo, nome/descrição/imagem do exercício e séries, repetições, descanso, peso sugerido e observação planejados. Alterações posteriores nos cadastros não reescrevem execuções já criadas. Execuções anteriores à inclusão do peso permanecem sem essa sugestão.
+- Imagens pessoais são versionadas no armazenamento privado; sua substituição ou remoção no cadastro não altera a imagem preservada no snapshot. O acesso continua restrito ao proprietário.
 - Uma série pode ser registrada ou atualizada pelo número dentro do exercício da execução. É permitido exceder a quantidade planejada; registros reais não alteram o treino.
 - Requisições de série e finalização exigem execução em andamento. Execuções finalizadas não aceitam novas alterações; uma segunda finalização retorna conflito.
 - É permitido repetir o treino no mesmo dia, mas uma segunda execução não pode começar enquanto houver outra execução ativa do mesmo treino. A gravação usa transação/locks e índice único parcial para proteger concorrência.

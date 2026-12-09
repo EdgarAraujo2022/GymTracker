@@ -1,5 +1,5 @@
 <main class="home">
-  <div class="page-heading"><div><p class="eyebrow">MEU TREINO</p><h2>Seu espaço de treinamento</h2></div></div>
+  <div class="page-heading"><div><p class="eyebrow">MEU TREINO</p><h2>Seu espaço de treinamento</h2></div><a class="cardio-link" routerLink="/cardio">Iniciar ou registrar cardio</a></div>
   @if (data.loading() || data.groupsLoading()) { <p role="status">Carregando sua rotina...</p> }
   @if (data.error() || data.groupsError(); as error) { <p role="alert">{{ error }} <button type="button" (click)="data.reload()">Tentar novamente</button></p> }
 
@@ -73,11 +73,11 @@
       <div class="calendar">
         <div class="calendar-header"><button type="button" (click)="changeMonth(-1)" aria-label="Mês anterior" title="Mês anterior">←</button><h4>{{ monthLabel() }}</h4><button type="button" (click)="changeMonth(1)" aria-label="Próximo mês" title="Próximo mês">→</button></div>
         <div class="calendar-grid weekdays">@for (weekday of weekdays; track weekday) { <span>{{ weekday }}</span> }</div>
-        <div class="calendar-grid days">@for (day of calendarDays(); track $index) { @if (day) { <button type="button" [class.has-activity]="day.hasActivity" [class.today]="day.today" [class.selected]="selectedDate() === day.key" [attr.aria-label]="day.label + (day.hasActivity ? ', com atividade' : '')" [attr.aria-pressed]="selectedDate() === day.key" (click)="selectedDate.set(day.key)"><span>{{ day.day }}</span></button> } @else { <span></span> } }</div>
-        <div class="calendar-legend"><span></span> Dia com atividade</div>
+        <div class="calendar-grid days">@for (day of calendarDays(); track $index) { @if (day) { <button type="button" [class.has-workout]="day.hasWorkout" [class.has-cardio]="day.hasCardio" [class.today]="day.today" [class.selected]="selectedDate() === day.key" [attr.aria-label]="day.label + (day.hasWorkout ? ', com treino' : '') + (day.hasCardio ? ', com cardio' : '')" [attr.aria-pressed]="selectedDate() === day.key" (click)="selectedDate.set(day.key)"><span>{{ day.day }}</span></button> } @else { <span></span> } }</div>
+        <div class="calendar-legend"><span></span> Treino <span class="cardio-dot"></span> Cardio</div>
       </div>
       @if (selectedDate()) {
-        <div class="day-activities" aria-live="polite"><h4>Atividades do dia</h4>@for (activity of selectedActivities(); track activity.executionId) { <p><a [routerLink]="['/execucao', activity.executionId]"><strong>{{ activity.workoutName }}</strong></a><span>{{ activity.completedAt | date:'HH:mm':'UTC' }} UTC</span></p> } @empty { <p>Nenhuma atividade registrada.</p> }</div>
+        <div class="day-activities" aria-live="polite"><h4>Atividades do dia</h4>@for (activity of selectedActivities(); track (activity.type || 'Workout') + '-' + activity.executionId) { <p><a [routerLink]="[activity.type === 'Cardio' ? '/cardio' : '/execucao', activity.executionId]"><strong>{{ activity.type === 'Cardio' ? 'Cardio' : 'Treino' }}: {{ activity.workoutName }}</strong></a><span>{{ activity.completedAt | date:'HH:mm':'UTC' }} UTC</span></p> } @empty { <p>Nenhuma atividade registrada.</p> }</div>
       }
     </section>
   </div>

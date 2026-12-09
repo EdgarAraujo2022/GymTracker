@@ -22,10 +22,13 @@ h4 { min-width: 0; color: #1b2b29; font-size: 17px; overflow-wrap: anywhere; }
 .group-entry { display: grid; align-content: start; gap: 12px; min-width: 0; }
 .group-card { display: flex; min-width: 0; flex-direction: column; min-height: 264px; overflow: hidden; border: 1px solid #dce5df; border-top: 3px solid #056d5e; border-radius: 5px; background: #fff; }
 .group-card.inactive { border-top-color: #9aa8a0; }
-.group-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #eef1ef; }
+.group-image { display: block; width: calc(100% - 24px); aspect-ratio: 4 / 3; margin: 12px 12px 0; padding: 8px; border: 1px solid #dce5df; border-radius: 4px; object-fit: contain; background: #fff; }
 .card-content { display: grid; flex: 1; align-content: space-between; gap: 15px; padding: 14px 16px 12px; }
 .card-heading { align-items: flex-start; gap: 8px; }
-.status-badge { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 6px; min-height: 23px; padding: 3px 8px; border-radius: 3px; background: #e8f4ee; color: #17684f; font-size: 10px; font-weight: 700; }
+.card-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+.status-badge, .default-badge { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 6px; min-height: 23px; padding: 3px 8px; border-radius: 3px; font-size: 10px; font-weight: 700; }
+.status-badge { background: #e8f4ee; color: #17684f; }
+.default-badge { background: #fbefdc; color: #77501b; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #168267; }
 .status-badge.status-inactive { background: #eef0ee; color: #64736a; }
 .status-inactive .status-dot { background: #7d8981; }

@@ -9,6 +9,11 @@
         <p class="eyebrow">{{ activeForWorkout()?.workoutGroupName ?? details.workoutGroupName }}</p>
         <h2>{{ activeForWorkout()?.workoutName ?? details.name }}</h2>
         <p class="description">{{ details.description }}</p>
+        @if (durationEstimate(); as minutes) {
+          <p class="workout-estimate" title="Estimativa: 3 segundos por repetição, descanso entre séries e 1 minuto entre exercícios.">Tempo estimado: ~{{ minutes }} min</p>
+        } @else {
+          <p class="workout-estimate">Tempo estimado indisponível</p>
+        }
       </div>
       @if (activeForWorkout()) {
         <button class="primary-button" type="button" [disabled]="busy()" (click)="startOrContinue()">Continuar Treino</button>
@@ -40,10 +45,11 @@
           @for (exercise of planned(); track exercise.id) {
             <article class="planned-card">
               <button class="planned-exercise" type="button" [disabled]="busy() || !activeForWorkout()" [attr.aria-label]="'Executar ' + exercise.exerciseName" (click)="openExercise(exercise.exerciseId)">
-                <img [src]="exercise.imageReference || '/assets/default-exercise.svg'" [alt]="'Imagem de ' + exercise.exerciseName">
+                <img [appExerciseImage]="exercise.imageReference" [alt]="'Imagem de ' + exercise.exerciseName">
                 <div class="exercise-details">
                   <h4>{{ exercise.exerciseName }}</h4>
-                  <div class="prescription"><span>{{ exercise.sets }} séries</span><span>{{ exercise.repetitions }} repetições</span><span>{{ exercise.restSeconds }} s descanso</span></div>
+                  @if (exercise.exerciseDescription) { <p class="exercise-description">{{ exercise.exerciseDescription }}</p> }
+                  <div class="prescription"><span>{{ exercise.sets }} séries</span><span>{{ exercise.repetitions }} repetições</span><span>{{ exercise.restSeconds }} s descanso</span>@if (exercise.suggestedWeight != null) { <span>Peso sugerido: {{ exercise.suggestedWeight }} kg</span> }</div>
                   @if (exercise.observation) { <p class="observation">{{ exercise.observation }}</p> }
                 </div>
                 @if (activeForWorkout()) { <span class="exercise-launch" aria-hidden="true">Abrir exercício →</span> }

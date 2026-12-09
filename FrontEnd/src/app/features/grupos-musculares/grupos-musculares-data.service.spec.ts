@@ -16,12 +16,13 @@ describe('GruposMuscularesDataService', () => {
     http = TestBed.inject(HttpTestingController);
     data = TestBed.inject(GruposMuscularesDataService);
     TestBed.tick();
-    http.expectOne('/api/muscle-groups?includeInactive=true').flush([group, { ...group, id: 2, isActive: false }]);
+    http.expectOne('/api/muscle-groups?includeInactive=true').flush([group, { ...group, id: 2, isActive: false, imageReference: '/assets/img/grupo_muscular/peito.png' }]);
   });
   afterEach(() => http.verify());
 
   it('inclui inativos na administração e envia apenas os campos suportados', () => {
     expect(data.userGroups()).toHaveLength(2);
+    expect(data.userGroups()[1].photo).toBe('/assets/img/grupo_muscular/peito.png');
     expect(data.availableGroups().map(item => item.id)).toEqual([1]);
     data.createGroup('Peito', '').subscribe();
     const request = http.expectOne('/api/muscle-groups');

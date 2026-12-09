@@ -65,11 +65,12 @@ public sealed class Workout
     }
 
     public void UpdateExercise(
-        int workoutExerciseId, int order, int sets, string repetitions, int restSeconds, string? observation)
+        int workoutExerciseId, int order, int sets, string repetitions, int restSeconds, string? observation,
+        decimal? suggestedWeight = null)
     {
         var exercise = FindExercise(workoutExerciseId);
         EnsureAvailablePosition(exercise.ExerciseId, order, exercise);
-        exercise.Update(order, sets, repetitions, restSeconds, observation);
+        exercise.Update(order, sets, repetitions, restSeconds, observation, suggestedWeight);
     }
 
     public void RemoveExercise(int workoutExerciseId) => FindExercise(workoutExerciseId).Remove();

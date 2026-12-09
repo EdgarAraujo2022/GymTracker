@@ -7,11 +7,14 @@ public sealed class ExerciseTests
     [Fact]
     public void CreateAndUpdate_EnforceRequiredFieldsAndLimits()
     {
-        Assert.Throws<ArgumentException>(() => Exercise.Create(0, "Supino", null));
-        Assert.Throws<ArgumentException>(() => Exercise.Create(1, " ", null));
-        Assert.Throws<ArgumentException>(() => Exercise.Create(1, new string('a', 101), null));
-        Assert.Throws<ArgumentException>(() => Exercise.Create(1, "Supino", new string('a', 501)));
-        var exercise = Exercise.Create(1, new string('a', 100), new string('b', 500));
+        var userId = Guid.NewGuid();
+        Assert.Throws<ArgumentException>(() => Exercise.Create(Guid.Empty, 1, "Supino", null));
+        Assert.Throws<ArgumentException>(() => Exercise.Create(userId, 0, "Supino", null));
+        Assert.Throws<ArgumentException>(() => Exercise.Create(userId, 1, " ", null));
+        Assert.Throws<ArgumentException>(() => Exercise.Create(userId, 1, new string('a', 101), null));
+        Assert.Throws<ArgumentException>(() => Exercise.Create(userId, 1, "Supino", new string('a', 501)));
+        var exercise = Exercise.Create(userId, 1, new string('a', 100), new string('b', 500));
+        Assert.Equal(userId, exercise.UserId);
         Assert.True(exercise.IsActive);
         Assert.Null(exercise.ImageReference);
         Assert.Throws<ArgumentException>(() => exercise.Update(2, "Novo", new string('b', 501)));

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, interval, map, Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { ExerciseImageDirective } from '../../core/auth/exercise-image.directive';
 import { apiErrorMessage } from '../../data-access/api-error-message';
 import { ExecutionExerciseResponse, ExerciseHistoryResponse, WorkoutExecutionResponse } from '../../data-access/models/workout-api.model';
 import { WorkoutExecutionService } from './workout-execution.service';
@@ -12,7 +13,7 @@ import { ExerciseHistory } from './exercise-history';
 
 @Component({
   selector: 'app-execucao-treino',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ExerciseHistory],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ExerciseHistory, ExerciseImageDirective],
   templateUrl: './execucao-treino.html',
   styleUrl: './execucao-treino.scss',
 })

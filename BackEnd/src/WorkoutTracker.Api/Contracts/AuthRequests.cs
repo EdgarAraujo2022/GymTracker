@@ -32,6 +32,18 @@ public sealed class LoginRequest
     public string Password { get; init; } = string.Empty;
 }
 
+/// <summary>Credencial Google e aceite legal para uma conta nova.</summary>
+public sealed record GoogleLoginRequest
+{
+    [Required, StringLength(8192, MinimumLength = 1)]
+    public string Credential { get; init; } = string.Empty;
+    public bool TermsAccepted { get; init; }
+    [StringLength(64)]
+    public string? TermsVersion { get; init; }
+    [StringLength(64)]
+    public string? PrivacyPolicyVersion { get; init; }
+}
+
 public sealed class EmailRequest
 {
     [Required, EmailAddress, StringLength(256)]

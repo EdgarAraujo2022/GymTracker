@@ -1,0 +1,47 @@
+<main class="cardio-page">
+  <a class="back-link" routerLink="/home">← Voltar à Home</a>
+  <header><p class="eyebrow">SUA ATIVIDADE</p><h2>Cardio</h2><p>Registre uma atividade independentemente do seu treino.</p></header>
+  @if (loading()) { <p role="status">Carregando cardio...</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }} <button type="button" (click)="reload()" [disabled]="busy()">Recarregar</button></p> }
+  @if (!loading()) {
+    @if (execution(); as run) {
+      <section class="panel">
+        <div class="exercise-heading"><div><p class="eyebrow">{{ run.finishedAt ? 'CONCLUÍDO' : run.runningSince ? 'EM ANDAMENTO' : 'PAUSADO' }}</p><h3>{{ run.exerciseName }}</h3></div><img [appExerciseImage]="run.imageReference" [alt]="'Imagem de ' + run.exerciseName"></div>
+        <p class="timer" aria-label="Duração">{{ durationLabel(elapsedSeconds()) }}</p>
+        @if (run.finishedAt) {
+          <p>Concluído em {{ run.finishedAt | date:'dd/MM/yyyy às HH:mm':'UTC' }} UTC</p>
+          @if (run.distanceKm !== null) { <p>Distância: {{ run.distanceKm }} km</p> }
+          @if (run.observation) { <p>Observação: {{ run.observation }}</p> }
+          <a class="primary" routerLink="/cardio">Registrar outro cardio</a>
+        } @else {
+          <div class="actions"><button type="button" (click)="pauseOrResume()" [disabled]="busy()">{{ run.runningSince ? 'Pausar' : 'Retomar' }}</button></div>
+          <form [formGroup]="form" (ngSubmit)="finish()">
+            <label>Distância (km, opcional)<input type="number" formControlName="distanceKm" min="0" max="9999999.999" step="0.001"></label>
+            <label>Observação (opcional)<textarea formControlName="observation" maxlength="500" rows="3"></textarea></label>
+            @if (form.controls.distanceKm.touched && form.controls.distanceKm.invalid) { <p class="error">Informe uma distância válida com até três casas decimais.</p> }
+            <div class="actions"><button class="primary" type="submit" [disabled]="busy()">Finalizar cardio</button><button type="button" (click)="confirmingDiscard.set(true)" [disabled]="busy()">Descartar</button></div>
+          </form>
+          @if (confirmingDiscard()) {
+            <div class="confirmation" role="alertdialog" aria-labelledby="discard-title"><h4 id="discard-title">Descartar este cardio?</h4><p>Os dados serão removidos e não aparecerão no calendário.</p><div class="actions"><button type="button" (click)="confirmingDiscard.set(false)" [disabled]="busy()">Continuar cardio</button><button type="button" (click)="discard()" [disabled]="busy()">Confirmar descarte</button></div></div>
+          }
+        }
+      </section>
+    } @else if (!loadFailed()) {
+      <section class="panel">
+        <div class="mode"><button type="button" [class.selected]="mode() === 'timer'" (click)="mode.set('timer')">Cronômetro</button><button type="button" [class.selected]="mode() === 'manual'" (click)="mode.set('manual')">Registro manual</button></div>
+        <form [formGroup]="form" (ngSubmit)="mode() === 'timer' ? start() : manual()">
+          <label>Exercício<select formControlName="exerciseId"><option [ngValue]="null">Selecione um exercício</option>@for (exercise of exercises(); track exercise.id) { <option [ngValue]="exercise.id">{{ exercise.name }}</option> }</select></label>
+          @if (!exercises().length) { <p>Não há exercícios ativos no grupo padrão Cardio.</p> }
+          @if (form.controls.exerciseId.touched && form.controls.exerciseId.invalid) { <p class="error">Selecione um exercício.</p> }
+          @if (mode() === 'manual') {
+            <fieldset><legend>Duração</legend><div class="duration-inputs"><label>Horas<input type="number" min="0" step="1" formControlName="hours"></label><label>Minutos<input type="number" min="0" max="59" step="1" formControlName="minutes"></label><label>Segundos<input type="number" min="0" max="59" step="1" formControlName="seconds"></label></div></fieldset>
+            <label>Distância (km, opcional)<input type="number" formControlName="distanceKm" min="0" max="9999999.999" step="0.001"></label>
+            <label>Observação (opcional)<textarea formControlName="observation" maxlength="500" rows="3"></textarea></label>
+            @if (form.touched && form.invalid) { <p class="error">Confira a duração e os demais campos informados.</p> }
+          } @else { <p>O cronômetro continua contando mesmo se você sair desta tela.</p> }
+          <button class="primary" type="submit" [disabled]="busy() || !exercises().length">{{ mode() === 'timer' ? 'Iniciar cardio' : 'Salvar cardio' }}</button>
+        </form>
+      </section>
+    }
+  }
+</main>

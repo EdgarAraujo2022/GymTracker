@@ -87,6 +87,7 @@ describe('Detalhes de treino real', () => {
     const { harness } = await loadWorkout(null);
     expect(harness.routeNativeElement?.querySelector('[role="timer"]')).toBeNull();
     expect(harness.routeNativeElement?.querySelector('time')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('.workout-estimate')?.textContent).toContain('indisponível');
   });
 
   it('mostra o planejamento bloqueado antes do início, sem abrir nem iniciar pelo exercício', async () => {
@@ -95,6 +96,7 @@ describe('Detalhes de treino real', () => {
     const exercise = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.planned-exercise')!;
     expect(exercise.disabled).toBe(true);
     expect(exercise.textContent).toContain('Supino');
+    expect(harness.routeNativeElement?.querySelector('.workout-estimate')?.textContent).toContain('~2 min');
     expect(harness.routeNativeElement?.textContent).not.toContain('Abrir exercício');
     expect(harness.routeNativeElement?.querySelector('[role="alertdialog"]')).toBeNull();
     expect(harness.routeNativeElement?.querySelector('.page-heading .primary-button')?.textContent).toContain('Começar Treino');
@@ -103,6 +105,62 @@ describe('Detalhes de treino real', () => {
     http.expectNone(request => request.method === 'POST');
     expect(navigate).not.toHaveBeenCalled();
     http.verify({ ignoreCancelled: true });
+  });
+
+  it('estima o planejamento original da execução, mesmo após alterar o cadastro', async () => {
+    const active = { ...TEST_EXECUTION, exercises: [
+      { ...TEST_EXECUTION.exercises[0], plannedSets: 4, plannedRepetitions: '12', plannedRestSeconds: 60 },
+    ] };
+    const { harness } = await loadWorkout(active, TEST_WORKOUT);
+    expect(harness.routeNativeElement?.querySelector('.workout-estimate')?.textContent).toContain('~6 min');
+  });
+
+  it('informa indisponibilidade quando as repetições não permitem estimar', async () => {
+    const workout = { ...TEST_WORKOUT, exercises: [{ ...TEST_WORKOUT.exercises[0], repetitions: 'até a falha' }] };
+    const { harness } = await loadWorkout(null, workout);
+    expect(harness.routeNativeElement?.querySelector('.workout-estimate')?.textContent).toContain('indisponível');
+  });
+
+  it('exibe imagem e descrição do cadastro antes de iniciar, com imagem padrão quando ausente', async () => {
+    const workout = { ...TEST_WORKOUT, exercises: [
+      { ...TEST_WORKOUT.exercises[0], imageReference: '/assets/img/treino/peito_supino_reto.png', exerciseDescription: 'Empurre a barra.' },
+      { ...TEST_WORKOUT.exercises[0], id: 22, exerciseId: 12, exerciseName: 'Outro', order: 2 },
+    ] };
+    const { harness } = await loadWorkout(null, workout);
+    const cards = harness.routeNativeElement!.querySelectorAll('.planned-card');
+    expect(cards[0].querySelector('img')?.getAttribute('src')).toBe('/assets/img/treino/peito_supino_reto.png');
+    expect(cards[0].querySelector('.exercise-description')?.textContent).toContain('Empurre a barra.');
+    expect(cards[0].textContent).toContain('8-10 repetições');
+    expect(cards[1].querySelector('img')?.getAttribute('src')).toBe('/assets/default-exercise.svg');
+    expect(cards[1].querySelector('.exercise-description')).toBeNull();
+  });
+
+  it('exibe a descrição e a imagem preservadas na execução ativa', async () => {
+    const active = { ...TEST_EXECUTION, exercises: [
+      { ...TEST_EXECUTION.exercises[0], exerciseDescription: 'Descrição original', imageReference: '/assets/img/treino/peito_supino_reto.png' },
+    ] };
+    const workout = { ...TEST_WORKOUT, exercises: [
+      { ...TEST_WORKOUT.exercises[0], exerciseDescription: 'Descrição alterada', imageReference: '/outra-imagem.png' },
+    ] };
+    const { harness } = await loadWorkout(active, workout);
+    const card = harness.routeNativeElement!.querySelector('.planned-card')!;
+    expect(card.querySelector('.exercise-description')?.textContent).toContain('Descrição original');
+    expect(card.textContent).not.toContain('Descrição alterada');
+    expect(card.querySelector('img')?.getAttribute('src')).toBe('/assets/img/treino/peito_supino_reto.png');
+  });
+
+  it('mostra o peso planejado e, durante a execução, usa o valor preservado', async () => {
+    const active = { ...TEST_EXECUTION, exercises: [{ ...TEST_EXECUTION.exercises[0], plannedWeight: 0 }] };
+    const workout = { ...TEST_WORKOUT, exercises: [{ ...TEST_WORKOUT.exercises[0], suggestedWeight: 75 }] };
+    const { harness } = await loadWorkout(active, workout);
+    expect(harness.routeNativeElement?.querySelector('.planned-card')?.textContent).toContain('Peso sugerido: 0 kg');
+    expect(harness.routeNativeElement?.querySelector('.planned-card')?.textContent).not.toContain('75 kg');
+  });
+
+  it('mostra o peso do cadastro antes de iniciar', async () => {
+    const workout = { ...TEST_WORKOUT, exercises: [{ ...TEST_WORKOUT.exercises[0], suggestedWeight: 50.5 }] };
+    const { harness } = await loadWorkout(null, workout);
+    expect(harness.routeNativeElement?.querySelector('.planned-card')?.textContent).toContain('Peso sugerido: 50.5 kg');
   });
 
   it('inicia somente por Começar Treino, impede envio duplicado e abre a execução criada', async () => {

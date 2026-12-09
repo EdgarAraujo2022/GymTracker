@@ -359,7 +359,7 @@ O banco de dados futuro será PostgreSQL, utilizando Entity Framework Core e o p
 
 Regras gerais:
 
-- Cada usuário deverá possuir seus próprios dados.
+- Cada usuário deverá possuir seus próprios dados; grupos musculares e exercícios padrão podem ser compartilhados para consulta e uso, sem edição pelo usuário.
 - As entidades deverão possuir identificadores.
 - Os relacionamentos deverão respeitar as regras funcionais.
 - As operações deverão respeitar o isolamento dos dados por usuário.

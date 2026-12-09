@@ -41,8 +41,9 @@ public sealed class HomeRepository(WorkoutTrackerDbContext db) : IHomeRepository
         Guid userId,
         DateTimeOffset fromInclusive,
         DateTimeOffset toExclusive,
-        CancellationToken cancellationToken) =>
-        await db.WorkoutExecutions.AsNoTracking()
+        CancellationToken cancellationToken)
+    {
+        var workouts = await db.WorkoutExecutions.AsNoTracking()
             .Where(execution => execution.Workout.WorkoutGroup.UserId == userId
                 && execution.Status == WorkoutExecutionStatus.Completed
                 && execution.FinishedAt >= fromInclusive
@@ -51,6 +52,12 @@ public sealed class HomeRepository(WorkoutTrackerDbContext db) : IHomeRepository
             .Select(execution => new HomeCalendarData(
                 execution.Id, execution.WorkoutNameSnapshot, execution.FinishedAt!.Value))
             .ToListAsync(cancellationToken);
+        var cardio = await db.CardioExecutions.AsNoTracking()
+            .Where(execution => execution.UserId == userId && execution.FinishedAt >= fromInclusive && execution.FinishedAt < toExclusive)
+            .Select(execution => new HomeCalendarData(execution.Id, execution.ExerciseName, execution.FinishedAt!.Value, "Cardio"))
+            .ToListAsync(cancellationToken);
+        return workouts.Concat(cardio).OrderBy(item => item.CompletedAt).ToList();
+    }
 
     public async Task<T> WithGroupLockAsync<T>(
         Guid userId,

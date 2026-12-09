@@ -121,9 +121,9 @@ input[aria-invalid='true'] { border-color: var(--auth-error); }
 .social { margin-top: 24px; }
 .divider { display: flex; align-items: center; gap: 12px; color: #71837a; font-size: 10px; font-weight: 700; white-space: nowrap; }
 .divider span { flex: 1; height: 1px; background: #d7e0da; }
-.social-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
-.social-option { display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; border: 1px solid var(--auth-border); border-radius: 4px; color: #61736e; font-size: 13px; font-weight: 600; }
-.social-option img { width: 18px; height: 18px; object-fit: contain; }
+.social-buttons { display: grid; grid-template-columns: minmax(0, 400px); justify-content: center; gap: 12px; margin-top: 16px; }
+.social-option { position: relative; display: flex; align-items: center; justify-content: center; height: 40px; border: 1px solid var(--auth-border); border-radius: 4px; color: #61736e; font: 500 14px 'Google Sans', Arial, sans-serif; }
+.social-option img { position: absolute; left: 12px; width: 18px; height: 18px; object-fit: contain; }
 .signup { margin: 22px 0 0; color: var(--auth-muted); text-align: center; font-size: 13px; line-height: 1.5; }
 .signup a { font-size: 13px; }
 

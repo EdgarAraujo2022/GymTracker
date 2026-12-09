@@ -19,7 +19,8 @@ public sealed record HomeWorkoutItem(
 public sealed record HomeCalendarItem(
     int ExecutionId,
     string WorkoutName,
-    DateTimeOffset CompletedAt);
+    DateTimeOffset CompletedAt,
+    string Type = "Workout");
 
 /// <summary>Grupo atualmente selecionado e o ciclo de execução vigente.</summary>
 public sealed record CurrentWorkoutGroupResponse(
@@ -45,7 +46,8 @@ public sealed record HomeCycleExecutionData(
 public sealed record HomeCalendarData(
     int Id,
     string WorkoutName,
-    DateTimeOffset CompletedAt);
+    DateTimeOffset CompletedAt,
+    string Type = "Workout");
 
 /// <summary>Resumo da rotina atual e das atividades finalizadas no mês solicitado.</summary>
 public sealed record HomeResponse(
@@ -139,7 +141,7 @@ public sealed class HomeService(
 
         var calendarRecords = await repository.ListCalendarAsync(UserId, firstDay, nextMonth, cancellationToken);
         var calendar = calendarRecords
-            .Select(item => new HomeCalendarItem(item.Id, item.WorkoutName, item.CompletedAt))
+            .Select(item => new HomeCalendarItem(item.Id, item.WorkoutName, item.CompletedAt, item.Type))
             .ToList();
         var groupResponse = group is null
             ? null

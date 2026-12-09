@@ -40,7 +40,7 @@ O fundo da autenticação usa uma fotografia de academia com sobreposição escu
 - A ação principal ocupa a largura disponível, tem 52 px de altura, fundo verde-petróleo, texto branco e raio de 4 px.
 - Links e ações textuais usam verde-petróleo; controles indisponíveis são visualmente atenuados.
 - O foco de teclado recebe contorno de 2 px em verde-petróleo.
-- Google e Apple aparecem em elementos informativos de 44 px, com ícones de 18 px e indicação de que estarão disponíveis futuramente. Não são controles de autenticação.
+- O login Google utiliza o botão oficial quando configurado. Ele e a opção futura Apple ficam empilhados, centralizados e ajustados à largura disponível, com 40 px de altura.
 
 ### Formulários
 
@@ -56,7 +56,7 @@ O fundo da autenticação usa uma fotografia de academia com sobreposição escu
 
 ### Ícones
 
-- A autenticação usa os logotipos do Google e da Apple como imagens decorativas, acompanhadas por texto identificável.
+- O botão oficial Google apresenta sua própria marca; a opção futura Apple usa imagem decorativa acompanhada por texto.
 - A seta `↗` acompanha a ação principal. Ainda não há biblioteca ou conjunto geral de ícones definido.
 
 ## Composição e espaçamento

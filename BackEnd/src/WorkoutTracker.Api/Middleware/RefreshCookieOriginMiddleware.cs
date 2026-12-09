@@ -12,6 +12,8 @@ public sealed class RefreshCookieOriginMiddleware(RequestDelegate next, IConfigu
         var isCookieOperation = HttpMethods.IsPost(context.Request.Method)
             && (context.Request.Path.Equals("/api/auth/refresh", StringComparison.OrdinalIgnoreCase)
                 || context.Request.Path.Equals("/api/auth/logout", StringComparison.OrdinalIgnoreCase));
+        isCookieOperation |= HttpMethods.IsPost(context.Request.Method)
+            && context.Request.Path.Equals("/api/auth/google", StringComparison.OrdinalIgnoreCase);
 
         if (isCookieOperation
             && (!context.Request.Headers.TryGetValue("Origin", out var origin)

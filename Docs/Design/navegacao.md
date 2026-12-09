@@ -18,6 +18,11 @@ Login
   v
 Home / HomeTreino
   |
+  +--> Iniciar ou registrar cardio
+  |       |
+  |       +--> Cronometrar, pausar, retomar, finalizar ou descartar
+  |       +--> Informar duração manualmente
+  |
   +--> Selecionar Grupo de Treino
   |
   +--> Selecionar Treino
@@ -66,15 +71,17 @@ Os cadastros, Home, detalhes, execução e histórico de séries usam APIs auten
 
 Ainda não há referências visuais específicas para Configurações; os detalhes da conta estão em [Autenticação e Gerenciamento de Usuários](../Funcionalidades/autenticacao.md).
 
-O histórico por exercício está disponível nos detalhes, antes de iniciar, e durante a execução. A existência e o escopo de uma tela geral de histórico ainda precisam ser definidos. Evolução e Cardio poderão ser incorporados ao menu posteriormente.
+O histórico por exercício está disponível nos detalhes, antes de iniciar, e durante a execução. A existência e o escopo de uma tela geral de histórico ainda precisam ser definidos. Cardio é acessado pela Home; Evolução poderá ser incorporada ao menu posteriormente.
 
 ## 4. Descrição da navegação
 
 ### 4.1 Login
 
 - Primeira tela apresentada ao usuário.
+- Ao detectar sessão expirada em uma requisição autenticada, a aplicação retorna ao login e informa que é necessário entrar novamente.
 - Após autenticação bem-sucedida, direciona para a Home Treino.
 - O link Criar conta leva à tela de cadastro, que permite retornar ao login.
+- O botão Google inicia o acesso social; uma conta nova exige aceite dos termos antes de entrar. Uma conta existente com o mesmo e-mail não é vinculada automaticamente.
 
 Detalhamento: [Autenticação](../Funcionalidades/autenticacao.md).
 
@@ -85,6 +92,7 @@ Detalhamento: [Autenticação](../Funcionalidades/autenticacao.md).
 - Os ícones da área do grupo atual permitem administrar seus treinos e abrir o painel de troca. O seletor fica recolhido até essa ação; a troca exige **Aplicar**, e **Cancelar** descarta a escolha.
 - Exibe a sequência de treinos do grupo atual.
 - Exibe o calendário mensal com os dias em que houve atividade registrada.
+- Permite iniciar, registrar ou retomar cardio pela ação no cabeçalho; o calendário abre os detalhes de cardio ou treino conforme o tipo.
 - Sem execução ativa, o card abre os detalhes do treino; com execução em andamento, permite retomá-la diretamente pelo ID.
 - **Reiniciar ciclo de treino** inicia um novo ciclo sem apagar execuções, séries ou atividades do calendário; a disponibilidade segue as regras da Home.
 
@@ -96,6 +104,7 @@ Detalhamento: [Home Treino](../Funcionalidades/homeTreino.md).
 - Exibe os exercícios configurados, respeitando a ordem definida; eles ficam bloqueados para abertura até o treino ser iniciado. Com execução ativa, cada exercício pode ser selecionado para abrir sua execução.
 - A ação separada **Ver histórico** de cada exercício permite consultar registros anteriores no próprio card, mesmo antes de iniciar, sem criar uma execução. **Ocultar histórico** recolhe a consulta.
 - Apresenta as informações planejadas de séries, repetições e descanso.
+- Exibe o tempo estimado do planejamento; durante uma execução ativa, usa o planejamento original da execução.
 - Apresenta o percentual das séries planejadas realizadas na execução ativa, calculado a partir de seu snapshot.
 - Com execução ativa, mostra o horário de início no fuso local e o tempo decorrido, atualizado a cada segundo a partir do início persistido.
 - Disponibiliza o botão **Começar Treino**, única ação que inicia uma nova execução, sem card ou diálogo de confirmação adicional.
@@ -120,12 +129,12 @@ Detalhamento: [Execução do Treino](../Funcionalidades/execucaoDoTreino.md).
 ### 4.5 Cadastros
 
 **Grupos Musculares**
-- Consultar, cadastrar, editar e inativar grupos musculares.
+- Consultar grupos padrão e pessoais; cadastrar, editar e inativar grupos pessoais.
 
 Detalhamento: [Grupos Musculares](../Funcionalidades/cadastroGruposMusculares.md).
 
 **Exercícios**
-- Consultar, cadastrar, editar e inativar exercícios.
+- Consultar exercícios padrão e pessoais; cadastrar, editar e inativar exercícios pessoais.
 - Associar cada exercício a um grupo muscular.
 
 Detalhamento: [Exercícios](../Funcionalidades/cadastroExercicios.md).
