@@ -1,8 +1,14 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, InjectionToken } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { environment } from '../../../environments/environment';
+
+export const API_ORIGIN = new InjectionToken<string>('API_ORIGIN', {
+  providedIn: 'root',
+  factory: () => environment.apiOrigin,
+});
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!request.url.startsWith('/api/')) return next(request);
@@ -12,6 +18,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const token = auth.accessToken();
   const version = auth.sessionVersion;
   const apiRequest = request.clone({
+    url: `${inject(API_ORIGIN)}${request.url}`,
     withCredentials: true,
     ...(token ? { setHeaders: { Authorization: `Bearer ${token}` } } : {}),
   });
@@ -24,7 +31,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
     if (auth.sessionVersion !== version) return throwError(() => error);
 
-    const retry = (newToken: string) => next(request.clone({
+    const retry = (newToken: string) => next(apiRequest.clone({
       withCredentials: true, setHeaders: { Authorization: `Bearer ${newToken}` },
     })).pipe(catchError((retryError: unknown) => {
       if (retryError instanceof HttpErrorResponse && retryError.status === 401 &&

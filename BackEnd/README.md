@@ -40,7 +40,7 @@ dotnet user-secrets set "Legal:PrivacyPolicyVersion" "<versao-publicada-da-polit
 
 Issuer `WorkoutTracker.Api`, audience `WorkoutTracker.Angular` e expiração de access token de 15 minutos estão em `appsettings.json`. A chave de assinatura deve ser Base64 com ao menos 256 bits. Por padrão, o cadastro retorna `503` até as duas versões legais estarem configuradas e o envio de e-mail estar disponível.
 
-As minutas em `Docs/Legal/` usam `draft-1`. Esse identificador está configurado apenas nos User Secrets locais para permitir testes de desenvolvimento; não representa aprovação jurídica e não deve ser usado em homologação ou produção. Configure ali os identificadores publicados depois da revisão.
+As minutas em `Docs/Legal/` usam `draft-1` e não representam aprovação jurídica. Para testes fechados e isolados, sem usuários ou dados reais, é possível configurar temporariamente `Legal__TermsVersion=draft-1` e `Legal__PrivacyPolicyVersion=draft-1` no servidor e reiniciar a API. Antes de disponibilizar o serviço a usuários reais, publique documentos revisados e configure os identificadores correspondentes.
 
 Em Development, e-mails são armazenados apenas em memória e podem ser inspecionados em `GET /api/dev/emails`. Esse endpoint e os tokens contidos nas mensagens não existem em outros ambientes. Homologação e produção precisam configurar um provedor de e-mail e armazenamento persistente/compartilhado de chaves ASP.NET Data Protection; esses serviços ainda não foram escolhidos.
 
@@ -102,6 +102,8 @@ A migration `AddLowerUpperExerciseCatalog` acrescenta sete exercícios padrão d
 
 A migration `AddCardioExecutions` cria os registros independentes de cardio e acrescenta Esteira, Bicicleta, Elíptico e Escada ao grupo padrão Cardio, preservando exercícios padrão já existentes com o mesmo nome. A reversão é bloqueada para proteger os dados. Cardio concluído aparece no calendário UTC e não altera o ciclo de treino.
 
+A migration `AddLowerBodyMachineExercises` acrescenta Afundo, Adutora, Mesa flexora, Stiff halteres, Hip thrust e Abdutora ao catálogo padrão de Pernas, com imagens estáticas. Ela não altera exercícios pessoais e bloqueia a reversão para proteger os relacionamentos e o histórico.
+
 ## Executar e testar
 
 ```sh
@@ -114,6 +116,8 @@ dotnet test BackEnd/WorkoutTracker.sln
 Swagger: `/swagger`. Health check: `/health`. O CORS de Development permite `http://localhost:4200`.
 
 O `npm start` do frontend utiliza `FrontEnd/proxy.conf.json` para encaminhar `/api` a `http://localhost:5225`. Isso mantém as chamadas e o cookie de refresh na origem do frontend durante o desenvolvimento. Inicie o backend antes do frontend.
+
+No build de produção, o interceptor encaminha chamadas `/api/` para a origem configurada em `FrontEnd/src/environments/environment.production.ts`; arquivos e chamadas externas não recebem o token. O site Angular da MonsterASP usa `FrontEnd/public/web.config` para servir o `index.html` nas rotas do Angular e disponibilizar arquivos Markdown como texto. Configure `Frontend__BaseUrl` e ambas as entradas `Cors__AllowedOrigins__0` e `Cors__AllowedOrigins__1` para a origem HTTPS do frontend, sem barra final, na API. Configure a mesma origem no cliente Google e habilite HTTPS nos dois sites. Como os cookies são `SameSite=Lax`, os sites devem ser considerados do mesmo site pelo navegador; valide login, renovação de sessão e Google no ambiente real. Um domínio externo diferente pode exigir outra arquitetura ou alteração de cookies e proteção CSRF.
 
 Os testes de Infrastructure e de integração HTTP de grupos musculares, exercícios e treinos criam PostgreSQL efêmero por meio de Testcontainers e não utilizam o banco de desenvolvimento.
 

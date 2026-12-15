@@ -18,10 +18,11 @@
       @if (activeForWorkout()) {
         <button class="primary-button" type="button" [disabled]="busy()" (click)="startOrContinue()">Continuar Treino</button>
       } @else if (groupActive() && details.isActive && details.exercises.length) {
-        <button class="primary-button" type="button" [disabled]="busy() || groups.loading() || !!groups.error()" (click)="startOrContinue()">{{ busy() ? 'Iniciando...' : 'Começar Treino' }}</button>
+        <button class="primary-button" type="button" [disabled]="busy() || groups.loading() || !!groups.error()" (click)="startOrContinue()">{{ busy() ? 'Iniciando...' : repeatRequested() ? 'Refazer Treino' : 'Começar Treino' }}</button>
       }
     </header>
 
+    @if (repeatRequested() && !activeForWorkout()) { <p class="repeat-note" role="status">A execução anterior e seus resultados serão mantidos no histórico.</p> }
     @if (activeForWorkout(); as active) {
       <div class="execution-timing" role="group" aria-label="Tempo do treino">
         <p>Iniciado às <strong><time [attr.datetime]="active.startedAt">{{ active.startedAt | date:'HH:mm' }}</time></strong></p>

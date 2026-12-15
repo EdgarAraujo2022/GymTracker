@@ -112,6 +112,8 @@ Sem execução ativa, clicar em um treino abre seus detalhes. Quando houver uma 
 
 Nos detalhes, o usuário poderá conferir o planejamento e consultar o histórico de cada exercício sem iniciar. Somente **Começar Treino** cria uma nova execução. A abertura dos exercícios fica bloqueada até haver execução ativa; depois disso, é possível selecionar um exercício específico ou usar **Continuar Treino** para abrir o próximo com séries pendentes.
 
+Quando um treino estiver concluído, seu card também apresenta **Refazer treino**. Essa opção abre os detalhes para iniciar uma nova execução do mesmo treino; a execução concluída e seus resultados permanecem no histórico. Treinos pendentes ou em andamento não apresentam essa opção.
+
 ### 4.4. Reinício do ciclo de treino
 
 O botão **Reiniciar ciclo de treino** é disponibilizado quando todos os treinos ativos do grupo atual estiverem concluídos no ciclo e não houver execução em andamento naquele grupo. O reinício é manual.
@@ -190,6 +192,7 @@ O cronômetro continua ao sair da tela, pode ser pausado e retomado e fica salvo
 - [x] Visualizar a data e o horário da conclusão nos treinos concluídos.
 - [x] Identificar treinos pendentes em vermelho.
 - [x] Acessar a tela de detalhes ao clicar em um treino.
+- [x] Refazer um treino concluído sem apagar a execução anterior nem seus resultados do histórico.
 - [x] Visualizar o calendário mensal.
 - [x] Identificar os dias com atividades registradas.
 - [x] Navegar entre os meses.
@@ -233,6 +236,7 @@ Os cards de treino abrem os detalhes ou retomam uma execução ativa pelo seu ID
 - A sequência, as conclusões e a disponibilidade para reiniciar o ciclo são fornecidas pelo backend, sem recalcular a janela da sequência no cliente.
 - A seleção de grupo é persistida pela API e o calendário é recarregado ao navegar entre meses. Para respeitar os limites mensais atuais do backend, dias e horários do calendário são identificados explicitamente como UTC.
 - O card em andamento retoma a execução pelo ID real. O calendário permite abrir execuções concluídas para consulta, inclusive após alterações ou inativação do treino.
+- O card concluído apresenta **Refazer treino**, que abre os detalhes com a ação **Refazer Treino** para iniciar uma nova execução sem alterar a anterior.
 - A persistência é feita pelo backend; falhas de consulta e gravação são sinalizadas com opção de tentar novamente. Não há fallback para dados fictícios.
 
 ## 9. Decisões discutidas e pontos de evolução

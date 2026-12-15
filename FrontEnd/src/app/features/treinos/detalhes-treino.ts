@@ -30,6 +30,9 @@ export class DetalhesTreino {
   private readonly records = signal<{ owner: string | number; workout: WorkoutResponse; active: WorkoutExecutionResponse | null } | null>(null);
   private readonly revision = signal(0);
   readonly workoutId = toSignal(this.route.paramMap.pipe(map(params => Number(params.get('workoutId')))), { initialValue: 0 });
+  readonly repeatRequested = toSignal(this.route.queryParamMap.pipe(map(params => params.get('repeat') === 'true')), {
+    initialValue: this.route.snapshot.queryParamMap.get('repeat') === 'true',
+  });
   private readonly owned = computed(() => this.records()?.owner === this.auth.user()?.id ? this.records() : null);
   readonly workout = computed(() => this.owned()?.workout ?? null);
   readonly activeForWorkout = computed(() => this.owned()?.active ?? null);

@@ -19,7 +19,7 @@ describe('Detalhes de treino real', () => {
 
   async function loadWorkout(active: WorkoutExecutionResponse | null, workout: WorkoutResponse = {
     ...TEST_WORKOUT, name: 'Cadastro alterado', isActive: false, exercises: [],
-  }) {
+  }, repeat = false) {
     TestBed.configureTestingModule({ providers: [
       provideRouter([{ path: 'treinos/:workoutId', component: DetalhesTreino }]),
       provideHttpClient(), provideHttpClientTesting(),
@@ -27,7 +27,7 @@ describe('Detalhes de treino real', () => {
     ] });
     const http = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create();
-    const page = await harness.navigateByUrl('/treinos/7', DetalhesTreino);
+    const page = await harness.navigateByUrl(`/treinos/7${repeat ? '?repeat=true' : ''}`, DetalhesTreino);
     http.expectOne('/api/workout-groups').flush(TEST_GROUPS);
     http.expectOne('/api/workouts?includeInactive=true').flush([]);
     http.expectOne('/api/workouts/7').flush(workout);
@@ -178,6 +178,24 @@ describe('Detalhes de treino real', () => {
     expect(request.request.body).toEqual({ workoutId: 7 });
     request.flush(TEST_EXECUTION);
     expect(navigate).toHaveBeenCalledWith(['/execucao', 31, 41]);
+    expect(page.busy()).toBe(false);
+    http.verify({ ignoreCancelled: true });
+  });
+
+  it('identifica o reinício de um treino concluído e cria uma nova execução', async () => {
+    const { harness, page, http } = await loadWorkout(null, TEST_WORKOUT, true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const button = harness.routeNativeElement!.querySelector<HTMLButtonElement>('.page-heading .primary-button')!;
+    expect(button.textContent).toContain('Refazer Treino');
+    expect(harness.routeNativeElement?.querySelector('.repeat-note')?.textContent).toContain('mantidos no histórico');
+
+    button.click();
+    const request = http.expectOne('/api/workout-executions');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ workoutId: TEST_WORKOUT.id });
+    request.flush(TEST_EXECUTION);
+
+    expect(navigate).toHaveBeenCalledWith(['/execucao', TEST_EXECUTION.id, TEST_EXECUTION.exercises[0].id]);
     expect(page.busy()).toBe(false);
     http.verify({ ignoreCancelled: true });
   });

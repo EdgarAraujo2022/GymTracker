@@ -54,11 +54,12 @@
       @if (data.visibleWorkouts().length) {
         <div class="workout-list">
           @for (workout of data.visibleWorkouts(); track workout.id) {
-            <a class="workout-item" [routerLink]="workout.activeExecutionId ? ['/execucao', workout.activeExecutionId] : ['/treinos', workout.id]" [class.completed]="workout.isCompleted && !workout.isInProgress" [class.in-progress]="workout.isInProgress">
+            <a class="workout-item" [routerLink]="workout.activeExecutionId ? ['/execucao', workout.activeExecutionId] : ['/treinos', workout.id]" [queryParams]="workout.isCompleted && !workout.isInProgress ? { repeat: true } : null" [class.completed]="workout.isCompleted && !workout.isInProgress" [class.in-progress]="workout.isInProgress">
               <span class="workout-number">{{ workout.order < 10 ? '0' + workout.order : workout.order }}</span>
               <div class="workout-info"><h4>{{ workout.name }}</h4><p>{{ workout.description }}</p></div>
               <div class="workout-status">
                 <span class="status" [class.status-completed]="workout.isCompleted && !workout.isInProgress" [class.status-in-progress]="workout.isInProgress"><span aria-hidden="true">●</span> {{ workout.isInProgress ? 'Em andamento' : workout.isCompleted ? 'Concluído' : 'Pendente' }}</span>
+                @if (workout.isCompleted && !workout.isInProgress) { <span class="repeat-action">Refazer treino</span> }
                 @if (!workout.isInProgress && workout.latestCompletion; as completedAt) { <time class="completion-date" [attr.datetime]="completedAt">{{ completedAt | date:'dd/MM/yyyy' }} às {{ completedAt | date:'HH:mm' }}</time> }
               </div>
             </a>
