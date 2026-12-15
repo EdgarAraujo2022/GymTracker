@@ -85,3 +85,7 @@ Desktop.ini
 *.key
 *.pem
 secrets.json
+
+[Bb]in/
+[Bb]in*/
+[Oo]bj/
