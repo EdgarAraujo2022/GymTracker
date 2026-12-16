@@ -1,0 +1,32 @@
+@baseUrl = http://localhost:5225
+@token = cole-o-token-aqui
+@id = 1
+
+### Histórico, do mais recente ao mais antigo
+GET {{baseUrl}}/api/body-measurements
+Authorization: Bearer {{token}}
+
+### Detalhes
+GET {{baseUrl}}/api/body-measurements/{{id}}
+Authorization: Bearer {{token}}
+
+### Registrar (informe ao menos um valor)
+POST {{baseUrl}}/api/body-measurements
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"measuredOn": "2026-12-15", "weightKg": 80.5, "neckCm": 39, "chestCm": 104, "abdomenCm": 88.5, "hipsCm": 101, "thighCm": 59, "bicepsCm": 37.5, "calfCm": 38}
+
+### Corrigir
+PUT {{baseUrl}}/api/body-measurements/{{id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"measuredOn": "2026-12-15", "weightKg": 80.2}
+
+### Registrar com exame de bioimpedância (exige o peso)
+POST {{baseUrl}}/api/body-measurements
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"measuredOn": "2026-03-05", "weightKg": 70, "composition": {"examType": "InBodyMyNutri", "skeletalMuscleKg": 30.5, "bodyFatKg": 15, "bodyFatPercent": 21.4, "visceralFatLevel": 5, "bodyWaterL": 40.2, "basalMetabolicRateKcal": 1550, "score": 80}}

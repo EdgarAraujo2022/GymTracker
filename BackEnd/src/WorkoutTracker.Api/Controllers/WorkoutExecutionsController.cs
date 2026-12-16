@@ -75,6 +75,23 @@ public sealed class WorkoutExecutionsController(IWorkoutExecutionUseCases execut
         };
     }
 
+    [HttpDelete("{executionId:int}/exercises/{executionExerciseId:int}/sets/{number:int}")]
+    [ProducesResponseType(typeof(WorkoutExecutionResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RemoveSet(
+        int executionId, int executionExerciseId, int number, CancellationToken cancellationToken)
+    {
+        var result = await executions.RemoveSetAsync(executionId, executionExerciseId, number, cancellationToken);
+        return result.Status switch
+        {
+            ExecutionMutationStatus.NotFound => Missing(),
+            ExecutionMutationStatus.Completed => Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "A execução já foi finalizada."),
+            _ => Ok(result.Execution)
+        };
+    }
+
     [HttpPost("{id:int}/finish")]
     [ProducesResponseType(typeof(WorkoutExecutionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

@@ -20,6 +20,8 @@ public sealed class WorkoutExecutionEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/workout-executions/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync(
             "/api/workout-executions/1/exercises/1/sets/1", new { load = 20, repetitions = 10 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync(
+            "/api/workout-executions/1/exercises/1/sets/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/workout-executions/1/finish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync(
             "/api/home/workout-groups/1/cycle/reset", null)).StatusCode);

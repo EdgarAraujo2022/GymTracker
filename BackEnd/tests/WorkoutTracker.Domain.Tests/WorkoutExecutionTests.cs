@@ -37,6 +37,29 @@ public sealed class WorkoutExecutionTests
     }
 
     [Fact]
+    public void RemoveSet_DeletesOnlyTheGivenSetWhileInProgress()
+    {
+        var group = WorkoutGroup.Create(Guid.NewGuid(), "Grupo", null);
+        var exercise = Exercise.Create(group.UserId, 1, "Supino", null);
+        var workout = Workout.Create(
+            group, "Treino A", null, 1, [WorkoutExercise.Create(exercise, 1, 3, "10", 60, null)]);
+        var startedAt = new DateTimeOffset(2026, 12, 2, 8, 0, 0, TimeSpan.Zero);
+        var execution = WorkoutExecution.Start(workout, startedAt);
+        var executionExercise = Assert.Single(execution.Exercises);
+        for (var number = 1; number <= 3; number++)
+            execution.RecordSet(executionExercise.Id, number, 60, 10, null, startedAt.AddMinutes(number));
+
+        Assert.True(execution.RemoveSet(executionExercise.Id, 2));
+        Assert.Equal([1, 3], executionExercise.Sets.Select(item => item.Number));
+        Assert.False(execution.RemoveSet(executionExercise.Id, 2));
+        Assert.False(execution.RemoveSet(int.MaxValue, 1));
+
+        execution.Finish(startedAt.AddHours(1));
+        Assert.Throws<InvalidOperationException>(() => execution.RemoveSet(executionExercise.Id, 1));
+        Assert.Equal(2, executionExercise.Sets.Count);
+    }
+
+    [Fact]
     public void CompletedExecution_RejectsFurtherChangesAndCannotFinishTwice()
     {
         var group = WorkoutGroup.Create(Guid.NewGuid(), "Grupo", null);

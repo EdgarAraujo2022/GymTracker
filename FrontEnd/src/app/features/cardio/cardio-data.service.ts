@@ -6,6 +6,8 @@ export interface CardioExecution {
   id: number; exerciseId: number; exerciseName: string; imageReference: string | null;
   startedAt: string; runningSince: string | null; finishedAt: string | null;
   elapsedTicks: number; serverNow: string; distanceKm: number | null; observation: string | null;
+  /** Presente somente em atividades concluídas com peso corporal registrado. */
+  estimatedCalories?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

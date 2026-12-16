@@ -23,6 +23,10 @@ Home / HomeTreino
   |       +--> Cronometrar, pausar, retomar, finalizar ou descartar
   |       +--> Informar duração manualmente
   |
+  +--> Registrar peso e medidas
+  |       |
+  |       +--> Consultar e corrigir o histórico
+  |
   +--> Selecionar Grupo de Treino
   |
   +--> Selecionar Treino
@@ -55,7 +59,8 @@ Home / HomeTreino
 A aplicação terá um menu lateral reutilizável integrado ao layout principal. O botão de três barras abre o menu pela esquerda; ele pode ser fechado pelo botão de fechar, ao clicar fora ou pela tecla Escape. A opção atual é destacada, e o menu se adapta a desktop, tablet e celular.
 
 ### Home
-- Home Treino: tela inicial, com grupo de treino atual, sequência de treinos e calendário de atividades.
+- Home Treino: tela inicial, com grupo de treino atual, sequência de treinos, calendário de atividades e evolução de peso e medidas.
+- Peso e Medidas: registro e histórico corporal, em `/medidas`.
 
 ### Cadastros
 - Grupos de Treino
@@ -65,13 +70,13 @@ A aplicação terá um menu lateral reutilizável integrado ao layout principal.
 ### Outras funcionalidades
 - Sair: encerra a sessão e retorna ao login.
 
-Na implementação atual, Home, Cadastros de Grupo de Treino, Grupos Musculares e Exercícios, detalhes/execução de treinos e Sair estão disponíveis. Configurações permanece prevista para uma etapa futura.
+Na implementação atual, Home, Peso e Medidas, Cadastros de Grupo de Treino, Grupos Musculares e Exercícios, detalhes/execução de treinos e Sair estão disponíveis. Configurações permanece prevista para uma etapa futura.
 
 Os cadastros, Home, detalhes, execução e histórico de séries usam APIs autenticadas. A seleção de grupo na Home altera o grupo atual real. Cada card de Grupo de Treino mostra a contagem cadastrada e permite acessar `/grupos-treino/:groupId/treinos` para cadastrar, editar, ativar/inativar e montar os treinos desse grupo.
 
 Ainda não há referências visuais específicas para Configurações; os detalhes da conta estão em [Autenticação e Gerenciamento de Usuários](../Funcionalidades/autenticacao.md).
 
-O histórico por exercício está disponível nos detalhes, antes de iniciar, e durante a execução. A existência e o escopo de uma tela geral de histórico ainda precisam ser definidos. Cardio é acessado pela Home; Evolução poderá ser incorporada ao menu posteriormente.
+O histórico por exercício está disponível nos detalhes, antes de iniciar, e durante a execução. A existência e o escopo de uma tela geral de histórico ainda precisam ser definidos. Cardio é acessado pela Home. A evolução corporal fica na Home e em Peso e Medidas; a evolução de desempenho nos treinos poderá ser incorporada posteriormente.
 
 ## 4. Descrição da navegação
 
@@ -92,6 +97,7 @@ Detalhamento: [Autenticação](../Funcionalidades/autenticacao.md).
 - Os ícones da área do grupo atual permitem administrar seus treinos e abrir o painel de troca. O seletor fica recolhido até essa ação; a troca exige **Aplicar**, e **Cancelar** descarta a escolha.
 - Exibe a sequência de treinos do grupo atual.
 - Exibe o calendário mensal com os dias em que houve atividade registrada.
+- Abaixo dos treinos e do calendário, em toda a largura, exibe a evolução do peso, das medidas e da composição corporal, com comparação de exames. **Registrar** e **Ver histórico** abrem `/medidas`.
 - Permite iniciar, registrar ou retomar cardio pela ação no cabeçalho; o calendário abre os detalhes de cardio ou treino conforme o tipo.
 - Sem execução ativa, o card abre os detalhes do treino; com execução em andamento, permite retomá-la diretamente pelo ID.
 - Um treino concluído apresenta **Refazer treino** no card. A ação abre os detalhes com **Refazer Treino**, iniciando uma nova execução sem apagar a anterior ou seu histórico.
@@ -119,10 +125,12 @@ Detalhamento: [Treinos](../Funcionalidades/treinos.md) e [Execução do Treino](
 
 - Apresenta os exercícios do treino.
 - Permite acessar os detalhes de cada exercício.
-- Permite registrar séries, cargas, repetições e observações.
+- Mostra o início e o tempo decorrido do treino em andamento, atualizado a cada segundo.
+- Permite registrar, editar e excluir séries, com cargas, repetições e observações.
 - Cada série salva é persistida imediatamente. Os resultados aparecem no histórico anterior e a atividade entra no calendário somente após finalizar a execução.
-- Inicia automaticamente a barra regressiva do descanso configurado após o registro de cada série.
-- Permite finalizar o treino por meio do botão **Finalizar Treino**, retornando à Home.
+- Inicia automaticamente a barra regressiva do descanso configurado após o registro de cada série. Ela fica fixa no topo ao rolar a tela e emite sons no início, nos últimos 5 segundos e no fim.
+- Ao completar as séries planejadas, marca o exercício com ✓ e avança ao próximo pendente.
+- Permite finalizar o treino por meio do botão **Finalizar Treino**, retornando à Home, que mostra a [estimativa de calorias](../Funcionalidades/estimativaCalorias.md).
 - A recarga consulta novamente a execução persistida pelo seu ID. Execuções concluídas podem ser abertas pelo calendário em modo somente leitura.
 
 Detalhamento: [Execução do Treino](../Funcionalidades/execucaoDoTreino.md).
@@ -149,6 +157,15 @@ Detalhamento: [Exercícios](../Funcionalidades/cadastroExercicios.md).
 - Cadastrar e editar treinos e manter sua composição na tela do grupo, com formulários abaixo do card correspondente. O grupo original do treino não é alterado.
 
 Detalhamento: [Grupos de Treino](../Funcionalidades/gruposTreino.md) e [Treinos](../Funcionalidades/treinos.md).
+
+### 4.7 Peso e Medidas
+
+- Registrar peso e medidas na data atual ou em uma data anterior.
+- Importar o PDF de um exame de bioimpedância, conferir os dados e salvar.
+- Consultar o histórico e corrigir registros, com o formulário abaixo do registro selecionado.
+- Retornar à Home.
+
+Detalhamento: [Peso e Medidas Corporais](../Funcionalidades/medidasCorporais.md).
 
 ## 5. Regras gerais de navegação
 

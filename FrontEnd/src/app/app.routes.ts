@@ -41,6 +41,10 @@ export const routes: Routes = [
 				loadComponent: () => import('./features/cardio/cardio').then((module) => module.Cardio),
 			},
 			{
+				path: 'medidas',
+				loadComponent: () => import('./features/medidas/medidas').then((module) => module.Medidas),
+			},
+			{
 				path: 'grupos-treino',
 				loadComponent: () => import('./features/grupos-treino/grupos-treino').then((module) => module.GruposTreino),
 			},

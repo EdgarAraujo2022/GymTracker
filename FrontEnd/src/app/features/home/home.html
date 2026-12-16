@@ -1,4 +1,10 @@
 <main class="home">
+  @if (finishedWorkout(); as finished) {
+    <section class="finished" role="status">
+      <div><strong>Treino concluído: {{ finished.name }}</strong>@if (finished.hasSets) { <app-estimativa-calorias [calories]="finished.calories" /> }</div>
+      <button type="button" aria-label="Fechar resumo do treino" title="Fechar" (click)="finishedWorkout.set(null)">×</button>
+    </section>
+  }
   <div class="page-heading"><div><p class="eyebrow">MEU TREINO</p><h2>Seu espaço de treinamento</h2></div><a class="cardio-link" routerLink="/cardio">Iniciar ou registrar cardio</a></div>
   @if (data.loading() || data.groupsLoading()) { <p role="status">Carregando sua rotina...</p> }
   @if (data.error() || data.groupsError(); as error) { <p role="alert">{{ error }} <button type="button" (click)="data.reload()">Tentar novamente</button></p> }
@@ -82,4 +88,5 @@
       }
     </section>
   </div>
+  <app-evolucao-corporal />
 </main>

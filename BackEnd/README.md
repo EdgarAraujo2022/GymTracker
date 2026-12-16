@@ -104,6 +104,12 @@ A migration `AddCardioExecutions` cria os registros independentes de cardio e ac
 
 A migration `AddLowerBodyMachineExercises` acrescenta Afundo, Adutora, Mesa flexora, Stiff halteres, Hip thrust e Abdutora ao catálogo padrão de Pernas, com imagens estáticas. Ela não altera exercícios pessoais e bloqueia a reversão para proteger os relacionamentos e o histórico.
 
+A migration `AddBodyMeasurements` cria a tabela `BodyMeasurements`, com peso e medidas por usuário e data, sem alterar dados existentes. A reversão é bloqueada para proteger os registros.
+
+A migration `AddBodyComposition` acrescenta a `BodyMeasurements` as colunas opcionais do exame de bioimpedância. Aplique-a antes de publicar a API, que passa a ler essas colunas. A reversão também é bloqueada.
+
+Execuções de treino e cardio concluídas retornam `estimatedCalories`, calculado na consulta a partir do peso registrado, sem coluna no banco; sem peso ou séries, o valor é `null`. As regras estão em `Docs/Funcionalidades/estimativaCalorias.md`.
+
 ## Executar e testar
 
 ```sh
@@ -173,6 +179,10 @@ Os testes de Infrastructure e de integração HTTP de grupos musculares, exercí
 | POST | `/api/cardio/{id}/resume` | Bearer | Retoma cronômetro pausado |
 | POST | `/api/cardio/{id}/finish` | Bearer | Finaliza com `distanceKm` e `observation` opcionais |
 | DELETE | `/api/cardio/{id}` | Bearer | Descarta apenas atividade não finalizada |
+| GET | `/api/body-measurements` | Bearer | Peso e medidas próprios, do registro mais recente ao mais antigo |
+| GET | `/api/body-measurements/{id}` | Bearer | Consulta registro próprio; inexistente ou de outro usuário `404` |
+| POST | `/api/body-measurements` | Bearer | Registra `measuredOn`, ao menos uma medida e, opcionalmente, um exame em `composition` (exige `weightKg`); `201` com Location; data já registrada `409` |
+| PUT | `/api/body-measurements/{id}` | Bearer | Substitui a data, todas as medidas e o exame; data já registrada `409` |
 | PUT | `/api/workouts/{id}` | Bearer | Altera `name`, `description` e `order`, preservando o grupo original |
 | PUT | `/api/workouts/{id}/active` | Bearer | Recebe `isActive` para ativar ou inativar logicamente |
 | POST | `/api/workouts/{id}/exercises` | Bearer | Inclui exercício ativo padrão ou próprio com prescrição; `201` e Location do treino atualizado |
@@ -183,6 +193,7 @@ Os testes de Infrastructure e de integração HTTP de grupos musculares, exercí
 | POST | `/api/workout-executions` | Bearer | Inicia execução de treino próprio; outra execução ativa do mesmo treino `409` |
 | GET | `/api/workout-executions/{id}` | Bearer | Consulta execução própria, snapshot planejado e séries realizadas |
 | PUT | `/api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` | Bearer | Registra ou atualiza a série; execução finalizada `409` |
+| DELETE | `/api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` | Bearer | Exclui a série e retorna a execução; série inexistente `404`, execução finalizada `409` |
 | POST | `/api/workout-executions/{id}/finish` | Bearer | Finaliza execução; segunda finalização `409` |
 
 Erros usam `ProblemDetails`/`ValidationProblemDetails`. Endpoints de autenticação têm limitação de requisições. Refresh e logout exigem origem configurada para proteger o cookie contra CSRF.

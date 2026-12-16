@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,6 +9,7 @@ import { routes } from './app.routes';
 import { AUTH_GATEWAY } from './core/auth/auth.gateway';
 import { AuthService } from './core/auth/auth.service';
 import { MockAuthGateway } from './data-access/mocks/mock-auth.gateway';
+import { FinishedWorkout } from './features/execucao-treino/finished-workout';
 import { TEST_GROUPS, TEST_HOME } from './data-access/mocks/workout-api.fixtures';
 
 describe('Navegação autenticada', () => {
@@ -170,13 +171,30 @@ describe('Navegação autenticada', () => {
     http.verify({ ignoreCancelled: true });
   });
 
-  async function openHome(groups = TEST_GROUPS, response = TEST_HOME) {
+  it('mostra o resumo do treino finalizado e permite fechá-lo', async () => {
+    const { harness, element } = await openHome(TEST_GROUPS, TEST_HOME, { name: 'Treino A', calories: 300, hasSets: true });
+    expect(element.querySelector('.finished')?.textContent).toContain('300 kcal');
+    element.querySelector<HTMLButtonElement>('.finished button')!.click();
+    harness.detectChanges();
+    expect(element.querySelector('.finished')).toBeNull();
+  });
+
+  it('sugere registrar o peso quando não há estimativa', async () => {
+    const { element } = await openHome(TEST_GROUPS, TEST_HOME, { name: 'Treino A', calories: null, hasSets: true });
+    expect(element.querySelector('.finished a')?.getAttribute('href')).toBe('/medidas');
+  });
+
+  async function openHome(groups = TEST_GROUPS, response = TEST_HOME, finishedWorkout?: FinishedWorkout) {
     await firstValueFrom(TestBed.inject(AuthService).login('teste@workouttracker.local', 'teste'));
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/home');
+    // O layout já precisa estar aberto, como ocorre ao sair da execução.
+    if (finishedWorkout) await harness.navigateByUrl('/medidas');
+    await TestBed.inject(Router).navigateByUrl('/home', { state: { finishedWorkout } });
+    harness.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     http.match('/api/workout-groups').forEach(request => request.flush(groups));
     http.expectOne(request => request.url.startsWith('/api/home?')).flush(response);
+    http.expectOne('/api/body-measurements').flush([]);
     harness.fixture.detectChanges();
     return { harness, http, element: harness.routeNativeElement as HTMLElement };
   }

@@ -86,6 +86,12 @@ Disponibilizar uma visão geral das atividades do usuário.
 
 Deverá apresentar indicadores e informações relevantes, como frequência de treinos, atividades recentes e dados de evolução.
 
+### 2.9. Peso e Medidas Corporais
+
+Permitir registrar peso e medidas corporais por data, importar exames de bioimpedância em PDF, consultar o histórico e acompanhar a evolução em gráficos na Home.
+
+Detalhamento: [Peso e Medidas Corporais](../Funcionalidades/medidasCorporais.md).
+
 ## 3. Relacionamento entre as funcionalidades
 
 As funcionalidades deverão trabalhar de maneira integrada, compartilhando informações quando necessário.

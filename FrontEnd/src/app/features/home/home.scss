@@ -2,6 +2,8 @@
 .home { max-width: 1200px; margin: auto; padding: 34px 32px 64px; }
 .section-heading, .group-details { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
+.finished { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 28px; padding: 16px 18px; border: 1px solid #9eb8ac; border-radius: 6px; background: #e4f2eb; }
+.finished button { flex: 0 0 44px; height: 44px; margin: -8px -8px 0 0; border: 0; background: transparent; color: #056d5e; font-size: 24px; }
 .cardio-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 4px; background: #056d5e; color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; }
 .demo-notice { margin: 0 0 24px; padding: 14px; border-left: 3px solid #e7ae63; background: #fff8ed; color: #59452e; font-size: 13px; }
 .eyebrow { margin: 0 0 7px; color: #056d5e; font-size: 10px; font-weight: 700; }
@@ -32,6 +34,7 @@ button { cursor: pointer; }
 button:disabled, fieldset:disabled button, fieldset:disabled select { cursor: not-allowed; opacity: .6; }
 select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid #ccd7d2; border-radius: 4px; background: #fff; color: #1b2b29; font: inherit; font-size: 13px; }
 .content-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, .75fr); gap: 54px; margin-top: 34px; }
+app-evolucao-corporal { margin-top: 36px; }
 .section-meta { color: #61736e; font-size: 12px; white-space: nowrap; }
 .workout-list { display: grid; gap: 10px; margin-top: 20px; }
 .workout-item { display: flex; align-items: center; gap: 16px; min-height: 80px; padding: 15px 18px; border: 1px solid #dce5df; border-left: 3px solid #c86458; border-radius: 6px; background: #fff; color: inherit; text-decoration: none; }

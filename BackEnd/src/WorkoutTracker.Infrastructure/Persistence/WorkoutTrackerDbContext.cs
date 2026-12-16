@@ -9,6 +9,8 @@ namespace WorkoutTracker.Infrastructure.Persistence;
 public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbContext> options)
     : IdentityDbContext<WorkoutTrackerUser, IdentityRole<Guid>, Guid>(options)
 {
+    internal const string BodyMeasurementDateIndex = "IX_BodyMeasurements_UserId_MeasuredOn";
+
     public DbSet<RefreshSession> RefreshSessions => Set<RefreshSession>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<WorkoutGroup> WorkoutGroups => Set<WorkoutGroup>();
@@ -20,6 +22,7 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
     public DbSet<WorkoutExecutionExercise> WorkoutExecutionExercises => Set<WorkoutExecutionExercise>();
     public DbSet<WorkoutExecutionSet> WorkoutExecutionSets => Set<WorkoutExecutionSet>();
     public DbSet<CardioExecution> CardioExecutions => Set<CardioExecution>();
+    public DbSet<BodyMeasurement> BodyMeasurements => Set<BodyMeasurement>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -170,6 +173,46 @@ public sealed class WorkoutTrackerDbContext(DbContextOptions<WorkoutTrackerDbCon
             entity.HasIndex(item => new { item.UserId, item.FinishedAt });
             entity.HasOne<WorkoutTrackerUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Exercise>().WithMany().HasForeignKey(item => item.ExerciseId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<BodyMeasurement>(entity =>
+        {
+            entity.ToTable("BodyMeasurements", table =>
+            {
+                table.HasCheckConstraint("CK_BodyMeasurements_AnyValue",
+                    "num_nonnulls(\"WeightKg\", \"NeckCm\", \"ChestCm\", \"AbdomenCm\", \"HipsCm\", \"ThighCm\", \"BicepsCm\", \"CalfCm\") > 0");
+                table.HasCheckConstraint("CK_BodyMeasurements_PositiveValues",
+                    "LEAST(\"WeightKg\", \"NeckCm\", \"ChestCm\", \"AbdomenCm\", \"HipsCm\", \"ThighCm\", \"BicepsCm\", \"CalfCm\") > 0");
+                table.HasCheckConstraint("CK_BodyMeasurements_ExamWeight", "\"ExamType\" IS NULL OR \"WeightKg\" IS NOT NULL");
+            });
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.WeightKg).HasPrecision(5, 2);
+            entity.Property(item => item.NeckCm).HasPrecision(5, 2);
+            entity.Property(item => item.ChestCm).HasPrecision(5, 2);
+            entity.Property(item => item.AbdomenCm).HasPrecision(5, 2);
+            entity.Property(item => item.HipsCm).HasPrecision(5, 2);
+            entity.Property(item => item.ThighCm).HasPrecision(5, 2);
+            entity.Property(item => item.BicepsCm).HasPrecision(5, 2);
+            entity.Property(item => item.CalfCm).HasPrecision(5, 2);
+            entity.OwnsOne(item => item.Composition, composition =>
+            {
+                composition.Property(item => item.ExamType).HasConversion<string>().HasMaxLength(40).HasColumnName("ExamType");
+                composition.Property(item => item.SkeletalMuscleKg).HasPrecision(5, 2).HasColumnName("SkeletalMuscleKg");
+                composition.Property(item => item.BodyFatKg).HasPrecision(5, 2).HasColumnName("BodyFatKg");
+                composition.Property(item => item.BodyFatPercent).HasPrecision(5, 2).HasColumnName("BodyFatPercent");
+                composition.Property(item => item.VisceralFatLevel).HasColumnName("VisceralFatLevel");
+                composition.Property(item => item.BodyWaterL).HasPrecision(5, 2).HasColumnName("BodyWaterL");
+                composition.Property(item => item.BasalMetabolicRateKcal).HasColumnName("BasalMetabolicRateKcal");
+                composition.Property(item => item.Score).HasColumnName("ExamScore");
+                composition.Property(item => item.LeanRightArmKg).HasPrecision(5, 2).HasColumnName("LeanRightArmKg");
+                composition.Property(item => item.LeanLeftArmKg).HasPrecision(5, 2).HasColumnName("LeanLeftArmKg");
+                composition.Property(item => item.LeanTrunkKg).HasPrecision(5, 2).HasColumnName("LeanTrunkKg");
+                composition.Property(item => item.LeanRightLegKg).HasPrecision(5, 2).HasColumnName("LeanRightLegKg");
+                composition.Property(item => item.LeanLeftLegKg).HasPrecision(5, 2).HasColumnName("LeanLeftLegKg");
+            });
+            entity.HasIndex(item => new { item.UserId, item.MeasuredOn }).IsUnique()
+                .HasDatabaseName(BodyMeasurementDateIndex);
+            entity.HasOne<WorkoutTrackerUser>().WithMany().HasForeignKey(item => item.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<WorkoutTrackerUser>(entity =>

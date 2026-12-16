@@ -11,6 +11,7 @@ using WorkoutTracker.Application.Features.Workouts;
 using WorkoutTracker.Application.Features.WorkoutExecution;
 using WorkoutTracker.Application.Features.Home;
 using WorkoutTracker.Application.Features.Cardio;
+using WorkoutTracker.Application.Features.BodyMeasurements;
 using WorkoutTracker.Infrastructure.Authentication;
 using WorkoutTracker.Infrastructure.Identity;
 using WorkoutTracker.Infrastructure.Persistence;
@@ -74,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkoutExecutionRepository, WorkoutExecutionRepository>();
         services.AddScoped<IHomeRepository, HomeRepository>();
         services.AddScoped<ICardioRepository, CardioRepository>();
+        services.AddScoped<IBodyMeasurementRepository, BodyMeasurementRepository>();
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
 
         if (isDevelopment)

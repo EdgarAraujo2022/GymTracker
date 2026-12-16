@@ -1,7 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { FinishedWorkout } from '../execucao-treino/finished-workout';
+import { EstimativaCalorias } from '../medidas/estimativa-calorias';
+import { EvolucaoCorporal } from '../medidas/evolucao-corporal';
 import { HomeDataService } from './home-data.service';
 
 function dateKey(date: Date): string {
@@ -10,12 +13,14 @@ function dateKey(date: Date): string {
 
 @Component({
   selector: 'app-home',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, EstimativaCalorias, EvolucaoCorporal, ReactiveFormsModule, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
   readonly data = inject(HomeDataService);
+  /** Resumo recebido ao finalizar um treino; não reaparece ao recarregar a página. */
+  readonly finishedWorkout = signal((inject(Router).getCurrentNavigation()?.extras.state?.['finishedWorkout'] ?? null) as FinishedWorkout | null);
   readonly groupSelectionOpen = signal(false);
   readonly groupSelection = new FormControl<number | null>(null, Validators.required);
   readonly groupForm = new FormGroup({ groupId: this.groupSelection });

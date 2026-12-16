@@ -1,5 +1,7 @@
 using WorkoutTracker.Application.Abstractions;
+using WorkoutTracker.Application.Features.BodyMeasurements;
 using WorkoutTracker.Domain.Entities;
+using WorkoutTracker.Domain.Services;
 using WorkoutExecutionEntity = WorkoutTracker.Domain.Entities.WorkoutExecution;
 
 namespace WorkoutTracker.Application.Features.WorkoutExecution;
@@ -36,7 +38,8 @@ public sealed record WorkoutExecutionResponse(
     DateTimeOffset StartedAt,
     DateTimeOffset? FinishedAt,
     string Status,
-    IReadOnlyList<WorkoutExecutionExerciseResponse> Exercises);
+    IReadOnlyList<WorkoutExecutionExerciseResponse> Exercises,
+    int? EstimatedCalories);
 
 /// <summary>Série de uma execução concluída, preservada no histórico do exercício.</summary>
 public sealed record ExerciseHistoryResponse(
@@ -63,11 +66,14 @@ public interface IWorkoutExecutionUseCases
         int repetitions,
         string? observation,
         CancellationToken cancellationToken);
+    Task<ExecutionMutationResult> RemoveSetAsync(
+        int executionId, int executionExerciseId, int number, CancellationToken cancellationToken);
     Task<ExecutionMutationResult> FinishAsync(int executionId, CancellationToken cancellationToken);
 }
 
 public sealed class WorkoutExecutionService(
     IWorkoutExecutionRepository repository,
+    IBodyMeasurementRepository measurements,
     ICurrentUser currentUser,
     IClock clock) : IWorkoutExecutionUseCases
 {
@@ -97,7 +103,7 @@ public sealed class WorkoutExecutionService(
     public async Task<WorkoutExecutionResponse?> GetAsync(int id, CancellationToken cancellationToken)
     {
         var execution = await repository.FindAsync(UserId, id, cancellationToken);
-        return execution is null ? null : Map(execution);
+        return execution is null ? null : await MapAsync(execution, cancellationToken);
     }
 
     public async Task<ActiveExecutionResult> GetActiveAsync(int workoutId, CancellationToken cancellationToken)
@@ -132,11 +138,28 @@ public sealed class WorkoutExecutionService(
         {
             if (execution is null) return new(ExecutionMutationStatus.NotFound, null);
             if (execution.Status != WorkoutExecutionStatus.InProgress)
-                return new(ExecutionMutationStatus.Completed, Map(execution));
+                return new(ExecutionMutationStatus.Completed, await MapAsync(execution, cancellationToken));
             if (!execution.Exercises.Any(item => item.Id == executionExerciseId))
                 return new(ExecutionMutationStatus.NotFound, null);
 
             execution.RecordSet(executionExerciseId, number, load, repetitions, observation, clock.UtcNow);
+            await repository.SaveAsync(cancellationToken);
+            return new ExecutionMutationResult(ExecutionMutationStatus.Updated, Map(execution));
+        }, cancellationToken);
+    }
+
+    public Task<ExecutionMutationResult> RemoveSetAsync(
+        int executionId, int executionExerciseId, int number, CancellationToken cancellationToken)
+    {
+        var userId = UserId;
+        return repository.WithExecutionLockAsync(userId, executionId, async execution =>
+        {
+            if (execution is null) return new(ExecutionMutationStatus.NotFound, null);
+            if (execution.Status != WorkoutExecutionStatus.InProgress)
+                return new(ExecutionMutationStatus.Completed, await MapAsync(execution, cancellationToken));
+            if (!execution.RemoveSet(executionExerciseId, number))
+                return new(ExecutionMutationStatus.NotFound, null);
+
             await repository.SaveAsync(cancellationToken);
             return new ExecutionMutationResult(ExecutionMutationStatus.Updated, Map(execution));
         }, cancellationToken);
@@ -149,15 +172,23 @@ public sealed class WorkoutExecutionService(
         {
             if (execution is null) return new(ExecutionMutationStatus.NotFound, null);
             if (execution.Status != WorkoutExecutionStatus.InProgress)
-                return new(ExecutionMutationStatus.Completed, Map(execution));
+                return new(ExecutionMutationStatus.Completed, await MapAsync(execution, cancellationToken));
 
             execution.Finish(clock.UtcNow);
             await repository.SaveAsync(cancellationToken);
-            return new ExecutionMutationResult(ExecutionMutationStatus.Updated, Map(execution));
+            return new ExecutionMutationResult(ExecutionMutationStatus.Updated, await MapAsync(execution, cancellationToken));
         }, cancellationToken);
     }
 
-    private static WorkoutExecutionResponse Map(WorkoutExecutionEntity execution) =>
+    /// <summary>Inclui a estimativa de calorias, disponível somente em execuções concluídas.</summary>
+    private async Task<WorkoutExecutionResponse> MapAsync(WorkoutExecutionEntity execution, CancellationToken cancellationToken)
+    {
+        if (execution.FinishedAt is not { } finishedAt) return Map(execution);
+        var weight = await measurements.FindWeightAsync(UserId, DateOnly.FromDateTime(finishedAt.UtcDateTime), cancellationToken);
+        return Map(execution, CalorieEstimator.ForWorkout(execution, weight));
+    }
+
+    private static WorkoutExecutionResponse Map(WorkoutExecutionEntity execution, int? estimatedCalories = null) =>
         new(
             execution.Id,
             execution.WorkoutId,
@@ -183,5 +214,6 @@ public sealed class WorkoutExecutionService(
                         .Select(set => new WorkoutExecutionSetResponse(
                             set.Number, set.Load, set.Repetitions, set.RecordedAt, set.Observation))
                         .ToList()))
-                .ToList());
+                .ToList(),
+            estimatedCalories);
 }

@@ -237,7 +237,7 @@ public sealed class WorkoutExecutionPersistenceTests
 
     private static WorkoutExecutionService ExecutionService(
         WorkoutTrackerDbContext db, Guid userId, IClock clock) =>
-        new(new WorkoutExecutionRepository(db), new CurrentUser(userId), clock);
+        new(new WorkoutExecutionRepository(db), new BodyMeasurementRepository(db), new CurrentUser(userId), clock);
 
     private sealed class CurrentUser(Guid id) : ICurrentUser
     {

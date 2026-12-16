@@ -7,6 +7,7 @@ using WorkoutTracker.Application.Features.Workouts;
 using WorkoutTracker.Application.Features.WorkoutExecution;
 using WorkoutTracker.Application.Features.Home;
 using WorkoutTracker.Application.Features.Cardio;
+using WorkoutTracker.Application.Features.BodyMeasurements;
 
 namespace WorkoutTracker.Application;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkoutExecutionUseCases, WorkoutExecutionService>();
         services.AddScoped<IHomeUseCases, HomeService>();
         services.AddScoped<ICardioUseCases, CardioService>();
+        services.AddScoped<IBodyMeasurementUseCases, BodyMeasurementService>();
         return services;
     }
 }

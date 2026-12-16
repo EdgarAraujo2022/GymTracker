@@ -18,11 +18,12 @@ A tela deverá apresentar uma experiência visual agradável, intuitiva e de fá
 
 A Home deverá apresentar um cabeçalho com o símbolo WT, nome da aplicação, saudação com o nome do usuário autenticado, mensagem de boas-vindas e acesso ao menu lateral.
 
-A tela inicial deverá ser organizada em três áreas principais:
+A tela inicial deverá ser organizada em quatro áreas principais:
 
 1. Grupo de Treino atual.
 2. Sequência de treinos.
 3. Calendário de atividades.
+4. Evolução de peso e medidas.
 
 ## 3. Grupo de Treino atual
 
@@ -165,6 +166,14 @@ O acesso **Iniciar ou registrar cardio** fica no cabeçalho da Home, inclusive a
 
 O cronômetro continua ao sair da tela, pode ser pausado e retomado e fica salvo no servidor. Existe no máximo um cardio em andamento por usuário. É possível descartá-lo mediante confirmação, sem adicioná-lo ao calendário. Só a finalização adiciona a atividade ao calendário; o registro manual usa o instante atual do servidor. O cardio não altera o ciclo de treinos. Nome e imagem são preservados na execução para consulta posterior.
 
+### 5.4. Evolução de peso e medidas
+
+Abaixo dos treinos e do calendário, em toda a largura da página, o painel apresenta o gráfico da medida selecionada e um resumo das demais, em abas de peso e medidas e de composição corporal. A segunda permite comparar dois exames de bioimpedância. As regras estão em [Peso e Medidas Corporais](medidasCorporais.md).
+
+### 5.5. Resumo do treino finalizado
+
+Ao finalizar um treino, a Home mostra no topo um resumo com a [estimativa de calorias](estimativaCalorias.md). O resumo pode ser fechado e não reaparece ao recarregar.
+
 ## 6. Regras e comportamentos
 
 - A tela inicial deverá apresentar o Grupo de Treino atual do usuário.
@@ -197,6 +206,7 @@ O cronômetro continua ao sair da tela, pode ser pausado e retomado e fica salvo
 - [x] Identificar os dias com atividades registradas.
 - [x] Navegar entre os meses.
 - [x] Manter o histórico de atividades ao trocar o Grupo de Treino.
+- [x] Visualizar a evolução do peso, das medidas e da composição corporal abaixo dos treinos e do calendário.
 - [x] Exibir corretamente a interface em computadores, tablets e celulares.
 
 ## 8. Referências da etapa inicial com mocks

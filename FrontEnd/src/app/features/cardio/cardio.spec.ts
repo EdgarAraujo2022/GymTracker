@@ -70,7 +70,10 @@ describe('Cardio', () => {
     expect(request.request.body).toEqual({ exerciseId: 1, durationSeconds: 900, distanceKm: null, observation: null });
     request.flush({ id: 9, exerciseId: 1, exerciseName: 'Esteira', imageReference: null,
       startedAt: '2026-12-09T08:00:00Z', runningSince: null, finishedAt: '2026-12-09T08:00:00Z',
-      elapsedTicks: 9000000000, serverNow: '2026-12-09T08:00:00Z', distanceKm: null, observation: null });
+      elapsedTicks: 9000000000, serverNow: '2026-12-09T08:00:00Z', distanceKm: null, observation: null, estimatedCalories: 86 });
+    harness.detectChanges();
+    expect(page.textContent).toContain('86 kcal');
+    expect(page.textContent).toContain('Concluído em 09/12/2026 às 08:00 UTC');
     http.verify({ ignoreCancelled: true });
   });
 });

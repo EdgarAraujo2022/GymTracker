@@ -27,6 +27,10 @@ export class WorkoutExecutionService {
       { load, repetitions, observation },
     ));
   }
+  removeSet(executionId: number, exerciseId: number, number: number) {
+    return this.owned(this.http.delete<WorkoutExecutionResponse>(
+      `/api/workout-executions/${executionId}/exercises/${exerciseId}/sets/${number}`));
+  }
   finish(executionId: number) {
     return this.owned(this.http.post<WorkoutExecutionResponse>(`/api/workout-executions/${executionId}/finish`, {}));
   }

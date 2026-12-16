@@ -68,7 +68,7 @@ Uma execução ativa permanece persistida até o usuário clicar em **Finalizar 
 
 O horário de início é registrado ao iniciar a execução com sucesso, não ao salvar a primeira série. Concluir todas as séries não finaliza o treino automaticamente.
 
-Nos detalhes de um treino com execução ativa, apresentar o horário de início no fuso local do navegador e o tempo decorrido, atualizado a cada segundo. O contador usa o início persistido pela API, inclusive após recarregar ou retomar a tela, no formato `mm:ss` (ou `hh:mm:ss` a partir de uma hora). Ele é apenas visual e não altera os registros da execução.
+Nos detalhes de um treino com execução ativa e na tela de execução em andamento, apresentar o horário de início no fuso local do navegador e o tempo decorrido, atualizado a cada segundo. O contador usa o início persistido pela API, inclusive após recarregar ou retomar a tela, no formato `mm:ss` (ou `hh:mm:ss` a partir de uma hora). Ele é apenas visual e não altera os registros da execução.
 
 ### 2.4. Acesso aos exercícios
 
@@ -113,6 +113,16 @@ Exemplo para um exercício configurado com 3 séries:
 
 Cada série concluída deverá receber um destaque visual na cor verde.
 
+Ao completar todas as séries planejadas, o exercício recebe um ✓ com fundo verde na lista e o selo **Exercício concluído** no título. A tela avança automaticamente para o próximo exercício pendente na ordem do treino, voltando aos anteriores se algum tiver ficado incompleto. Editar uma série ou registrar série extra em exercício já concluído não provoca o avanço. Se não houver pendentes, a tela permanece no exercício atual e o treino só termina em **Finalizar Treino**.
+
+Cada série registrada, inclusive extra, mostra no canto superior direito sua comparação com o planejado no snapshot: **▲ Acima**, **✓ No alvo** ou **▼ Abaixo**.
+
+- Carga e repetições são comparadas separadamente; qualquer valor dentro da faixa de repetições (por exemplo, `8-12`) está no alvo.
+- Se só uma delas difere, ou ambas diferem no mesmo sentido, essa diferença define a marcação.
+- Se uma subiu e a outra caiu, compara-se a carga máxima estimada (`carga × (1 + repetições / 30)`), com tolerância de 2,5% para considerar no alvo.
+- Sem peso sugerido, comparam-se apenas as repetições. Se as repetições planejadas forem texto livre, não há marcação.
+- A marcação é calculada na tela, não é gravada e não altera a conclusão da série.
+
 O usuário deverá conseguir identificar rapidamente quantas séries já foram realizadas e quantas ainda faltam.
 
 ### 3.3. Cronômetro de descanso
@@ -131,6 +141,10 @@ Exemplo:
 O cronômetro deverá iniciar no intervalo configurado para o exercício e atualizar a barra e o tempo restante a cada segundo até zero.
 
 O descanso inicia automaticamente após o usuário salvar a carga e as repetições de uma série. O intervalo usa o tempo de descanso configurado para o exercício.
+
+Durante o treino em andamento, o cronômetro permanece fixo no topo da tela ao rolar a página.
+
+O cronômetro emite sons distintos ao iniciar o descanso, em cada um dos últimos 5 segundos e ao chegar a zero. Os sons dependem de o navegador estar aberto e com o áudio liberado por um toque ou clique na página.
 
 ---
 
@@ -184,8 +198,10 @@ A observação deverá ficar associada ao registro correspondente.
 - Cada série salva com sucesso já é persistida no banco, com carga, repetições, horário e observação. Não é necessário finalizar o treino para gravar esses dados.
 - Sair da tela ou recarregar não apaga as séries salvas. A execução permanece em andamento e pode ser retomada após autenticação.
 - Campos apenas preenchidos, sem clicar em **Salvar série**, e séries extras ainda em rascunho não são registros persistidos.
+- Uma série salva pode ser editada ou excluída enquanto a execução estiver em andamento. A exclusão pede confirmação, é definitiva e não renumera as demais: a série planejada volta a ficar pendente. O progresso é recalculado e o descanso passa a considerar a última série restante. Após a finalização, os registros são somente leitura.
 - Enquanto a execução estiver em andamento, suas séries ficam na própria execução e não entram na consulta de histórico de resultados anteriores.
 - Ao confirmar **Finalizar Treino**, a execução passa a concluída: suas séries salvas ficam disponíveis no histórico, e a conclusão alimenta a Home e o calendário.
+- Após finalizar, a Home mostra a [estimativa de calorias](estimativaCalorias.md) do treino, também disponível ao consultar a execução concluída.
 - Finalizar não cria resultados para séries não realizadas nem salva automaticamente campos em edição. O progresso pode ficar abaixo de 100%, mesmo com a execução concluída.
 
 ---
@@ -339,15 +355,16 @@ Resposta: O backend permite editar a composição e os dados cadastrais ou inati
 - Com uma execução ativa, cada exercício pode ser aberto diretamente; **Continuar Treino** abre o próximo exercício com séries pendentes.
 - A execução e as séries são consultadas e persistidas na API, sem armazenamento demonstrativo em `sessionStorage`. A recarga restaura os dados pelo ID da execução.
 - Enquanto há execução ativa, os detalhes mostram seu planejamento original e seu progresso, não a composição atualizada do cadastro. IDs de associações do treino e de exercícios do snapshot não são intercambiáveis.
-- Registrar/editar uma série só atualiza a tela após confirmação da API; falhas preservam os campos. Séries extras são rascunhos locais até o salvamento.
-- O descanso é visual e reconstruído pelo horário da última série persistida e o intervalo do respectivo snapshot. Finalizar não depende de concluir todas as séries.
+- Enquanto a série é salva, o botão fica desativado e mostra **Salvando...**, evitando envio repetido.
+- Registrar/editar uma série só atualiza a tela após confirmação da API; falhas preservam os campos e são exibidas também na própria série, assim como as de exclusão. Séries extras são rascunhos locais até o salvamento.
+- O descanso é visual e sonoro, reconstruído pelo horário da última série persistida e o intervalo do respectivo snapshot. Finalizar não depende de concluir todas as séries.
 - O histórico consulta séries de execuções concluídas, ordenadas das mais recentes para as mais antigas. Falhas de histórico são diferenciadas de uma consulta sem resultados.
 - **Ver histórico** abre os resultados anteriores no próprio card dos detalhes, inclusive antes do início; **Ocultar histórico** recolhe a consulta. O componente de apresentação é compartilhado com a execução e não oferece edição dos resultados históricos.
 - Execuções concluídas abertas pelo calendário são somente leitura. Cancelamento e uma tela geral de histórico permanecem fora deste escopo.
 
 ## 11. Implementação inicial no backend
 
-- Endpoints autenticados: `POST /api/workout-executions`, `GET /api/workout-executions/{id}`, `PUT /api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` e `POST /api/workout-executions/{id}/finish`.
+- Endpoints autenticados: `POST /api/workout-executions`, `GET /api/workout-executions/{id}`, `PUT` e `DELETE /api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` e `POST /api/workout-executions/{id}/finish`.
 - O início copia nome do treino e grupo, nome/descrição/imagem do exercício e séries, repetições, descanso, peso sugerido e observação planejados. Alterações posteriores nos cadastros não reescrevem execuções já criadas. Execuções anteriores à inclusão do peso permanecem sem essa sugestão.
 - Imagens pessoais são versionadas no armazenamento privado; sua substituição ou remoção no cadastro não altera a imagem preservada no snapshot. O acesso continua restrito ao proprietário.
 - Uma série pode ser registrada ou atualizada pelo número dentro do exercício da execução. É permitido exceder a quantidade planejada; registros reais não alteram o treino.

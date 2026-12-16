@@ -29,6 +29,10 @@ describe('WorkoutExecutionService com API', () => {
     expect(write.request.method).toBe('PUT');
     expect(write.request.body).toEqual({ load: 82.5, repetitions: 10, observation: 'Extra' });
     write.flush(TEST_EXECUTION);
+    data.removeSet(31, 41, 3).subscribe();
+    const removal = http.expectOne('/api/workout-executions/31/exercises/41/sets/3');
+    expect(removal.request.method).toBe('DELETE');
+    removal.flush(TEST_EXECUTION);
     data.finish(31).subscribe();
     const finish = http.expectOne('/api/workout-executions/31/finish');
     expect(finish.request.method).toBe('POST');

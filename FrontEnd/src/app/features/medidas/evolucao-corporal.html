@@ -1,0 +1,62 @@
+<section aria-labelledby="evolution-title">
+  <div class="section-heading">
+    <div><p class="eyebrow">SEU CORPO</p><h3 id="evolution-title">Evolução de peso e medidas</h3></div>
+    <a class="register" routerLink="/medidas">Registrar</a>
+  </div>
+  @if (data.loading()) { <p class="empty" role="status">Carregando medidas...</p> }
+  @if (data.error()) { <p class="empty" role="alert">Não foi possível carregar suas medidas. <button class="retry" type="button" (click)="data.reload()">Tentar novamente</button></p> }
+  @if (data.measurements().length) {
+    <div class="views" role="group" aria-label="Escolher dados da evolução">
+      @for (item of views; track item.key) { <button type="button" [class.selected]="view() === item.key" [attr.aria-pressed]="view() === item.key" (click)="view.set(item.key)">{{ item.label }}</button> }
+    </div>
+  }
+  @if (selected(); as metric) {
+    <div class="panel">
+      @if (chart(); as plot) {
+        <div class="plot">
+        <div class="readout">
+          <h4>{{ metric.label }}</h4>
+          @if (active(); as point) { <p aria-live="polite"><strong>{{ formatValue(point.value, metric.unit) }}</strong>&ngsp;<span>em {{ formatDate(point.date) }}</span></p> }
+        </div>
+        <svg class="chart" viewBox="0 0 400 186" role="img" tabindex="0"
+          [attr.aria-label]="'Gráfico de ' + metric.label + ': ' + metric.points.length + (metric.points.length === 1 ? ' registro' : ' registros') + '. Use as setas para percorrer as datas.'"
+          (pointermove)="focusNearest($event)" (pointerdown)="focusNearest($event)" (pointerleave)="leave($event)"
+          (keydown.arrowleft)="move($event, -1)" (keydown.arrowright)="move($event, 1)">
+          @for (tick of plot.ticks; track tick.value) {
+            <line class="grid" [attr.x1]="area.left" [attr.x2]="area.right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+            <text class="tick" text-anchor="end" [attr.x]="area.left - 8" [attr.y]="tick.y + 4">{{ formatNumber(tick.value) }}</text>
+          }
+          @if (active(); as point) { <line class="crosshair" [attr.x1]="point.x" [attr.x2]="point.x" [attr.y1]="area.top" [attr.y2]="area.bottom" /> }
+          <path class="line" [attr.d]="plot.path" />
+          @if (active(); as point) { <circle class="marker" r="5" [attr.cx]="point.x" [attr.cy]="point.y" /> }
+          @if (metric.points.length === 1) {
+            <text class="tick" text-anchor="middle" y="180" [attr.x]="plot.points[0].x">{{ formatDate(metric.points[0].date) }}</text>
+          } @else {
+            <text class="tick" y="180" [attr.x]="area.left">{{ formatDate(metric.points[0].date) }}</text>
+            <text class="tick" text-anchor="end" y="180" [attr.x]="area.right">{{ formatDate(metric.latest!.date) }}</text>
+          }
+        </svg>
+        @if (metric.points.length === 1) { <p class="hint">Registre em outra data para acompanhar a evolução.</p> }
+        </div>
+      }
+      <div class="metrics" role="group" aria-label="Escolher medida do gráfico">
+        @for (item of series(); track item.key) {
+          <button type="button" [class.selected]="item.key === metric.key" [attr.aria-pressed]="item.key === metric.key" [disabled]="!item.points.length" (click)="select(item.key)">
+            <span class="name">{{ item.label }}</span>
+            <strong>{{ item.latest ? formatValue(item.latest.value, item.unit) : 'Sem registro' }}</strong>
+            @if (item.sparkEnd; as end) {
+              <svg viewBox="0 0 120 28" aria-hidden="true" focusable="false"><path class="line" [attr.d]="item.spark" /><circle class="marker" r="4" [attr.cx]="end.x" [attr.cy]="end.y" /></svg>
+            }
+            @if (item.change) { <span class="change">{{ item.change }}</span> }
+          </button>
+        }
+      </div>
+      <p class="hint footnote">Variação desde o primeiro registro de cada medida. <a routerLink="/medidas">Ver histórico</a></p>
+    </div>
+    @if (view() === 'composition') { <app-comparacao-exames /> }
+  } @else if (data.measurements().length) {
+    <p class="empty">Nenhum exame de bioimpedância registrado. <a routerLink="/medidas">Importar exame</a></p>
+  } @else if (!data.loading() && !data.error()) {
+    <p class="empty">Nenhuma medida registrada. <a routerLink="/medidas">Registrar peso e medidas</a></p>
+  }
+</section>

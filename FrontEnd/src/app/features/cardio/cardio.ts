@@ -7,11 +7,12 @@ import { finalize, forkJoin, interval, Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ExerciseImageDirective } from '../../core/auth/exercise-image.directive';
 import { apiErrorMessage } from '../../data-access/api-error-message';
+import { EstimativaCalorias } from '../medidas/estimativa-calorias';
 import { CardioDataService, CardioExercise, CardioExecution } from './cardio-data.service';
 
 @Component({
   selector: 'app-cardio',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ExerciseImageDirective],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, EstimativaCalorias, ExerciseImageDirective],
   templateUrl: './cardio.html',
   styleUrl: './cardio.scss',
 })

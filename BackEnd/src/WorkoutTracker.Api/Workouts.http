@@ -119,6 +119,10 @@ Content-Type: application/json
   "observation": "Última repetição difícil"
 }
 
+### Excluir uma série registrada
+DELETE {{baseUrl}}/api/workout-executions/{{executionId}}/exercises/{{executionExerciseId}}/sets/1
+Authorization: Bearer {{token}}
+
 ### Finalizar execução
 POST {{baseUrl}}/api/workout-executions/{{executionId}}/finish
 Authorization: Bearer {{token}}

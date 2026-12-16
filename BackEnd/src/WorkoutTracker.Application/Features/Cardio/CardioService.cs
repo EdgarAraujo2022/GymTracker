@@ -1,5 +1,7 @@
 using WorkoutTracker.Application.Abstractions;
+using WorkoutTracker.Application.Features.BodyMeasurements;
 using WorkoutTracker.Domain.Entities;
+using WorkoutTracker.Domain.Services;
 
 namespace WorkoutTracker.Application.Features.Cardio;
 
@@ -10,7 +12,7 @@ public sealed record CardioExerciseResponse(int Id, string Name, string? ImageRe
 public sealed record CardioResponse(
     int Id, int ExerciseId, string ExerciseName, string? ImageReference,
     DateTimeOffset StartedAt, DateTimeOffset? RunningSince, DateTimeOffset? FinishedAt,
-    long ElapsedTicks, DateTimeOffset ServerNow, decimal? DistanceKm, string? Observation);
+    long ElapsedTicks, DateTimeOffset ServerNow, decimal? DistanceKm, string? Observation, int? EstimatedCalories);
 
 public enum CardioStatus { Success, NotFound, AlreadyActive, InvalidState }
 public sealed record CardioResult(CardioStatus Status, CardioResponse? Execution);
@@ -41,7 +43,7 @@ public interface ICardioUseCases
     Task<CardioStatus> DiscardAsync(int id, CancellationToken cancellationToken);
 }
 
-public sealed class CardioService(ICardioRepository repository, ICurrentUser currentUser, IClock clock) : ICardioUseCases
+public sealed class CardioService(ICardioRepository repository, IBodyMeasurementRepository measurements, ICurrentUser currentUser, IClock clock) : ICardioUseCases
 {
     private Guid UserId => currentUser.UserId is { } id && id != Guid.Empty
         ? id : throw new InvalidOperationException("Usuário autenticado inválido.");
@@ -52,13 +54,13 @@ public sealed class CardioService(ICardioRepository repository, ICurrentUser cur
     public async Task<CardioResponse?> GetAsync(int id, CancellationToken cancellationToken)
     {
         var execution = await repository.GetAsync(UserId, id, cancellationToken);
-        return execution is null ? null : Map(execution);
+        return execution is null ? null : await MapAsync(execution, cancellationToken);
     }
 
     public async Task<CardioResponse?> ActiveAsync(CancellationToken cancellationToken)
     {
         var execution = await repository.GetActiveAsync(UserId, cancellationToken);
-        return execution is null ? null : Map(execution);
+        return execution is null ? null : await MapAsync(execution, cancellationToken);
     }
 
     public Task<CardioResult> StartAsync(int exerciseId, CancellationToken cancellationToken)
@@ -73,7 +75,7 @@ public sealed class CardioService(ICardioRepository repository, ICurrentUser cur
             var execution = CardioExecution.Start(userId, exercise, clock.UtcNow);
             repository.Add(execution);
             await repository.SaveAsync(cancellationToken);
-            return new(CardioStatus.Success, Map(execution));
+            return new(CardioStatus.Success, await MapAsync(execution, cancellationToken));
         }, cancellationToken);
     }
 
@@ -85,7 +87,7 @@ public sealed class CardioService(ICardioRepository repository, ICurrentUser cur
         var execution = CardioExecution.Manual(userId, exercise, clock.UtcNow, seconds, distanceKm, observation);
         repository.Add(execution);
         await repository.SaveAsync(cancellationToken);
-        return new(CardioStatus.Success, Map(execution));
+        return new(CardioStatus.Success, await MapAsync(execution, cancellationToken));
     }
 
     public Task<CardioResult> PauseAsync(int id, CancellationToken cancellationToken) =>
@@ -117,12 +119,21 @@ public sealed class CardioService(ICardioRepository repository, ICurrentUser cur
             if (execution.FinishedAt is not null || !valid(execution)) return new(CardioStatus.InvalidState, null);
             action(execution);
             await repository.SaveAsync(cancellationToken);
-            return new(CardioStatus.Success, Map(execution));
+            return new(CardioStatus.Success, await MapAsync(execution, cancellationToken));
         }, cancellationToken);
     }
 
-    private CardioResponse Map(CardioExecution execution) => new(
+    /// <summary>Inclui a estimativa de calorias, disponível somente em atividades concluídas.</summary>
+    private async Task<CardioResponse> MapAsync(CardioExecution execution, CancellationToken cancellationToken)
+    {
+        var weight = execution.FinishedAt is { } finishedAt
+            ? await measurements.FindWeightAsync(execution.UserId, DateOnly.FromDateTime(finishedAt.UtcDateTime), cancellationToken)
+            : null;
+        return Map(execution, CalorieEstimator.ForCardio(execution, weight));
+    }
+
+    private CardioResponse Map(CardioExecution execution, int? estimatedCalories) => new(
         execution.Id, execution.ExerciseId, execution.ExerciseName, execution.ImageReference,
         execution.StartedAt, execution.RunningSince, execution.FinishedAt, execution.ElapsedTicks,
-        clock.UtcNow, execution.DistanceKm, execution.Observation);
+        clock.UtcNow, execution.DistanceKm, execution.Observation, estimatedCalories);
 }

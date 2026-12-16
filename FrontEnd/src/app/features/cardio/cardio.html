@@ -9,9 +9,10 @@
         <div class="exercise-heading"><div><p class="eyebrow">{{ run.finishedAt ? 'CONCLUÍDO' : run.runningSince ? 'EM ANDAMENTO' : 'PAUSADO' }}</p><h3>{{ run.exerciseName }}</h3></div><img [appExerciseImage]="run.imageReference" [alt]="'Imagem de ' + run.exerciseName"></div>
         <p class="timer" aria-label="Duração">{{ durationLabel(elapsedSeconds()) }}</p>
         @if (run.finishedAt) {
-          <p>Concluído em {{ run.finishedAt | date:'dd/MM/yyyy às HH:mm':'UTC' }} UTC</p>
+          <p>Concluído em {{ run.finishedAt | date:"dd/MM/yyyy 'às' HH:mm":'UTC' }} UTC</p>
           @if (run.distanceKm !== null) { <p>Distância: {{ run.distanceKm }} km</p> }
           @if (run.observation) { <p>Observação: {{ run.observation }}</p> }
+          <app-estimativa-calorias [calories]="run.estimatedCalories" />
           <a class="primary" routerLink="/cardio">Registrar outro cardio</a>
         } @else {
           <div class="actions"><button type="button" (click)="pauseOrResume()" [disabled]="busy()">{{ run.runningSince ? 'Pausar' : 'Retomar' }}</button></div>

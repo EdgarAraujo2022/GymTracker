@@ -79,6 +79,13 @@ public sealed class WorkoutExecution
         exercise.RecordSet(setNumber, load, repetitions, observation, recordedAt);
     }
 
+    /// <summary>Exclui uma série registrada; retorna falso quando ela não existe.</summary>
+    public bool RemoveSet(int executionExerciseId, int setNumber)
+    {
+        EnsureInProgress();
+        return exercises.SingleOrDefault(item => item.Id == executionExerciseId)?.RemoveSet(setNumber) ?? false;
+    }
+
     public void Finish(DateTimeOffset finishedAt)
     {
         EnsureInProgress();

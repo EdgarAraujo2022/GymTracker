@@ -40,6 +40,8 @@ public sealed class WorkoutExecutionExercise
 
     internal static WorkoutExecutionExercise Create(WorkoutExercise planned) => new(planned);
 
+    internal bool RemoveSet(int number) => sets.RemoveAll(item => item.Number == number) > 0;
+
     internal void RecordSet(
         int number,
         decimal load,

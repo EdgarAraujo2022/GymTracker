@@ -152,6 +152,68 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("WorkoutTracker.Domain.Entities.BodyMeasurement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("AbdomenCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("BicepsCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("CalfCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("ChestCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("HipsCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<DateOnly>("MeasuredOn")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("NeckCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal?>("ThighCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "MeasuredOn")
+                        .IsUnique()
+                        .HasDatabaseName("IX_BodyMeasurements_UserId_MeasuredOn");
+
+                    b.ToTable("BodyMeasurements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BodyMeasurements_AnyValue", "num_nonnulls(\"WeightKg\", \"NeckCm\", \"ChestCm\", \"AbdomenCm\", \"HipsCm\", \"ThighCm\", \"BicepsCm\", \"CalfCm\") > 0");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_ExamWeight", "\"ExamType\" IS NULL OR \"WeightKg\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_BodyMeasurements_PositiveValues", "LEAST(\"WeightKg\", \"NeckCm\", \"ChestCm\", \"AbdomenCm\", \"HipsCm\", \"ThighCm\", \"BicepsCm\", \"CalfCm\") > 0");
+                        });
+                });
+
             modelBuilder.Entity("WorkoutTracker.Domain.Entities.CardioExecution", b =>
                 {
                     b.Property<int>("Id")
@@ -812,6 +874,93 @@ namespace WorkoutTracker.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("WorkoutTracker.Domain.Entities.BodyMeasurement", b =>
+                {
+                    b.HasOne("WorkoutTracker.Infrastructure.Identity.WorkoutTrackerUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsOne("WorkoutTracker.Domain.Entities.BodyComposition", "Composition", b1 =>
+                        {
+                            b1.Property<int>("BodyMeasurementId")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("BasalMetabolicRateKcal")
+                                .HasColumnType("integer")
+                                .HasColumnName("BasalMetabolicRateKcal");
+
+                            b1.Property<decimal?>("BodyFatKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("BodyFatKg");
+
+                            b1.Property<decimal?>("BodyFatPercent")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("BodyFatPercent");
+
+                            b1.Property<decimal?>("BodyWaterL")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("BodyWaterL");
+
+                            b1.Property<string>("ExamType")
+                                .IsRequired()
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)")
+                                .HasColumnName("ExamType");
+
+                            b1.Property<decimal?>("LeanLeftArmKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("LeanLeftArmKg");
+
+                            b1.Property<decimal?>("LeanLeftLegKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("LeanLeftLegKg");
+
+                            b1.Property<decimal?>("LeanRightArmKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("LeanRightArmKg");
+
+                            b1.Property<decimal?>("LeanRightLegKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("LeanRightLegKg");
+
+                            b1.Property<decimal?>("LeanTrunkKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("LeanTrunkKg");
+
+                            b1.Property<int?>("Score")
+                                .HasColumnType("integer")
+                                .HasColumnName("ExamScore");
+
+                            b1.Property<decimal?>("SkeletalMuscleKg")
+                                .HasPrecision(5, 2)
+                                .HasColumnType("numeric(5,2)")
+                                .HasColumnName("SkeletalMuscleKg");
+
+                            b1.Property<int?>("VisceralFatLevel")
+                                .HasColumnType("integer")
+                                .HasColumnName("VisceralFatLevel");
+
+                            b1.HasKey("BodyMeasurementId");
+
+                            b1.ToTable("BodyMeasurements");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BodyMeasurementId");
+                        });
+
+                    b.Navigation("Composition");
                 });
 
             modelBuilder.Entity("WorkoutTracker.Domain.Entities.CardioExecution", b =>

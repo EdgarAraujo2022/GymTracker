@@ -1,0 +1,30 @@
+<section class="panel" aria-labelledby="comparison-title">
+  <h4 id="comparison-title">Comparar exames</h4>
+  @if (comparison(); as result) {
+    <div class="choices">
+      <label>De
+        <select (change)="chooseBefore($event)">
+          @for (item of beforeOptions(); track item.id) { <option [value]="item.id" [selected]="item.id === result.before.id">{{ formatDate(item.measuredOn) }}</option> }
+        </select>
+      </label>
+      <label>Até
+        <select (change)="chooseAfter($event)">
+          @for (item of afterOptions(); track item.id) { <option [value]="item.id" [selected]="item.id === result.after.id">{{ formatDate(item.measuredOn) }}</option> }
+        </select>
+      </label>
+    </div>
+    <div class="tables">
+      @for (section of result.sections; track section.title) {
+        <table>
+          <caption>{{ section.title }}</caption>
+          <thead><tr><th scope="col">Dado</th><th scope="col">{{ formatDate(result.before.measuredOn) }}</th><th scope="col">{{ formatDate(result.after.measuredOn) }}</th><th scope="col">Diferença</th></tr></thead>
+          <tbody>
+            @for (row of section.rows; track row.label) {
+              <tr><th scope="row">{{ row.label }}</th><td>{{ text(row.before, row.unit) }}</td><td>{{ text(row.after, row.unit) }}</td><td class="change">{{ change(row) }}</td></tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  } @else { <p>Registre outro exame para comparar os resultados.</p> }
+</section>

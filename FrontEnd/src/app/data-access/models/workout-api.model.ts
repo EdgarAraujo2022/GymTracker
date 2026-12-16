@@ -64,6 +64,8 @@ export interface WorkoutExecutionResponse {
   finishedAt: string | null;
   status: 'InProgress' | 'Completed';
   exercises: ExecutionExerciseResponse[];
+  /** Presente somente em execuções concluídas com séries e peso corporal registrado. */
+  estimatedCalories?: number | null;
 }
 
 export interface ExerciseHistoryResponse {

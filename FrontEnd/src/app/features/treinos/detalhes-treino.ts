@@ -12,6 +12,7 @@ import { WorkoutExecutionService } from '../execucao-treino/workout-execution.se
 import { WorkoutsDataService } from './workouts-data.service';
 import { estimatedMinutes } from './workout-duration';
 import { ExerciseHistory } from '../execucao-treino/exercise-history';
+import { elapsedTimeLabel } from '../execucao-treino/elapsed-time';
 
 @Component({
   selector: 'app-detalhes-treino',
@@ -39,11 +40,7 @@ export class DetalhesTreino {
   private readonly now = signal(Date.now());
   readonly elapsedTime = computed(() => {
     const active = this.activeForWorkout();
-    if (!active) return '';
-    const seconds = Math.max(0, Math.floor((this.now() - Date.parse(active.startedAt)) / 1000));
-    const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
-    if (seconds >= 3600) parts.unshift(Math.floor(seconds / 3600));
-    return parts.map(part => String(part).padStart(2, '0')).join(':');
+    return active ? elapsedTimeLabel(active.startedAt, this.now()) : '';
   });
   readonly groupActive = computed(() => this.groups.userGroups().find(group => group.id === this.workout()?.workoutGroupId)?.active ?? false);
   readonly planned = computed(() => {

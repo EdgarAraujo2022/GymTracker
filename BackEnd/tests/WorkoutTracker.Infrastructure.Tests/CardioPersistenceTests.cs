@@ -78,7 +78,7 @@ public sealed class CardioPersistenceTests
     }
 
     private static CardioService Service(WorkoutTrackerDbContext db, Guid id, IClock clock) =>
-        new(new CardioRepository(db), new CurrentUser(id), clock);
+        new(new CardioRepository(db), new BodyMeasurementRepository(db), new CurrentUser(id), clock);
 
     private sealed class TestClock : IClock { public DateTimeOffset UtcNow { get; set; } }
     private sealed class CurrentUser(Guid id) : ICurrentUser
