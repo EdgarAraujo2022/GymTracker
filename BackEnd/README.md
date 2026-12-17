@@ -179,6 +179,7 @@ Os testes de Infrastructure e de integração HTTP de grupos musculares, exercí
 | POST | `/api/cardio/{id}/resume` | Bearer | Retoma cronômetro pausado |
 | POST | `/api/cardio/{id}/finish` | Bearer | Finaliza com `distanceKm` e `observation` opcionais |
 | DELETE | `/api/cardio/{id}` | Bearer | Descarta apenas atividade não finalizada |
+| DELETE | `/api/cardio/history/{id}` | Bearer | Exclui definitivamente atividade finalizada; `204`, em andamento `409` |
 | GET | `/api/body-measurements` | Bearer | Peso e medidas próprios, do registro mais recente ao mais antigo |
 | GET | `/api/body-measurements/{id}` | Bearer | Consulta registro próprio; inexistente ou de outro usuário `404` |
 | POST | `/api/body-measurements` | Bearer | Registra `measuredOn`, ao menos uma medida e, opcionalmente, um exame em `composition` (exige `weightKg`); `201` com Location; data já registrada `409` |
@@ -189,12 +190,14 @@ Os testes de Infrastructure e de integração HTTP de grupos musculares, exercí
 | PUT | `/api/workouts/{id}/exercises/{workoutExerciseId}` | Bearer | Altera ordem, séries, repetições, descanso, peso sugerido e observação da associação |
 | DELETE | `/api/workouts/{id}/exercises/{workoutExerciseId}` | Bearer | Remove logicamente a associação, preservando catálogo e histórico; `204` |
 | GET | `/api/home?month={m}&year={a}` | Bearer | Retorna grupo atual, até cinco treinos da sequência do ciclo e execuções concluídas do mês UTC |
-| POST | `/api/home/workout-groups/{id}/cycle/reset` | Bearer | Reinicia ciclo apenas após conclusão de todos os treinos ativos e sem execução em andamento |
+| POST | `/api/home/workout-groups/{id}/cycle/reset` | Bearer | Volta ao ciclo 1, preservando o histórico; ciclo já no início ou execução em andamento `409` |
+| POST | `/api/home/workout-groups/{id}/cycle/next` | Bearer | Avança o ciclo após a conclusão de todos os treinos ativos e sem execução em andamento; caso contrário `409` |
 | POST | `/api/workout-executions` | Bearer | Inicia execução de treino próprio; outra execução ativa do mesmo treino `409` |
 | GET | `/api/workout-executions/{id}` | Bearer | Consulta execução própria, snapshot planejado e séries realizadas |
 | PUT | `/api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` | Bearer | Registra ou atualiza a série; execução finalizada `409` |
 | DELETE | `/api/workout-executions/{id}/exercises/{executionExerciseId}/sets/{number}` | Bearer | Exclui a série e retorna a execução; série inexistente `404`, execução finalizada `409` |
 | POST | `/api/workout-executions/{id}/finish` | Bearer | Finaliza execução; segunda finalização `409` |
+| DELETE | `/api/workout-executions/{id}` | Bearer | Exclui definitivamente execução finalizada e suas séries; `204`, em andamento `409` |
 
 Erros usam `ProblemDetails`/`ValidationProblemDetails`. Endpoints de autenticação têm limitação de requisições. Refresh e logout exigem origem configurada para proteger o cookie contra CSRF.
 
@@ -212,7 +215,7 @@ Execuções guardam cópias do nome do treino, grupo, nome/descrição/imagem do
 
 Editar ou inativar treinos e remover associações não altera snapshots de execuções iniciadas ou concluídas, nem impede registrar/finalizar uma execução já iniciada. Alterações cadastrais e de composição compartilham o lock do grupo com o início de execuções. A inclusão bloqueia os registros do catálogo durante a validação de propriedade/status e gravação. A Home reflete nome, ordem e composição atuais, sem associações removidas; inativos não aparecem para novas execuções e o estado de conclusão do ciclo e o calendário são preservados.
 
-O ciclo atual é mantido por grupo. O reinício incrementa o número do ciclo sem alterar o histórico e só é permitido quando todos os treinos ativos tiveram uma execução concluída no ciclo e não existe execução em andamento. É permitido repetir um treino concluído no mesmo dia; não é permitido manter duas execuções simultâneas do mesmo treino.
+O ciclo atual é mantido por grupo. Avançar incrementa o número após a conclusão de todos os treinos ativos. Resetar volta ao ciclo 1 e marca as execuções anteriores do grupo com ciclo `0`, fora da contagem, sem apagar o histórico. Ambos exigem que não exista execução em andamento. É permitido repetir um treino concluído no mesmo dia; não é permitido manter duas execuções simultâneas do mesmo treino.
 
 Datas são persistidas em UTC e respostas usam `DateTimeOffset`. O calendário filtra o mês solicitado por limites UTC; como não existe fuso horário configurável por usuário, a conversão para a data local do navegador permanece uma limitação a validar antes de integração.
 
@@ -248,7 +251,8 @@ Exemplo resumido da resposta da Home:
       "completedAt": "2026-12-02T09:30:00+00:00"
     }
   ],
-  "canResetCycle": false
+  "canResetCycle": false,
+  "canAdvanceCycle": false
 }
 ```
 

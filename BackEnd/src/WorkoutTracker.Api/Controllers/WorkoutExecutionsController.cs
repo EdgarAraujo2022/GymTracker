@@ -108,6 +108,19 @@ public sealed class WorkoutExecutionsController(IWorkoutExecutionUseCases execut
         };
     }
 
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
+        await executions.DeleteAsync(id, cancellationToken) switch
+        {
+            ExecutionDeletionStatus.NotFound => Missing(),
+            ExecutionDeletionStatus.InProgress => Problem(
+                statusCode: StatusCodes.Status409Conflict, title: "Só é possível excluir treinos finalizados."),
+            _ => NoContent()
+        };
+
     private ObjectResult Missing() =>
         Problem(statusCode: StatusCodes.Status404NotFound, title: "Execução ou recurso não encontrado.");
 }

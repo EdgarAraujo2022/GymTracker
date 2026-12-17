@@ -77,6 +77,7 @@ export interface ExerciseHistoryResponse {
   observation: string | null;
 }
 
+export interface HomeActivity { executionId: number; workoutName: string; completedAt: string; type?: 'Workout' | 'Cardio'; }
 export interface HomeResponse {
   currentWorkoutGroup: {
     id: number; name: string; description: string | null; workoutCount: number; cycleNumber: number;
@@ -85,6 +86,7 @@ export interface HomeResponse {
     id: number; name: string; description: string | null; order: number; exerciseCount: number;
     isCompleted: boolean; latestCompletion: string | null; isInProgress: boolean; activeExecutionId: number | null;
   }[];
-  calendar: { executionId: number; workoutName: string; completedAt: string; type?: 'Workout' | 'Cardio' }[];
+  calendar: HomeActivity[];
   canResetCycle: boolean;
+  canAdvanceCycle: boolean;
 }

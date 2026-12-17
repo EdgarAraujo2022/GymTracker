@@ -30,18 +30,28 @@ public sealed class HomeController(IHomeUseCases home) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> ResetCycle(int workoutGroupId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ResetCycle(int workoutGroupId, CancellationToken cancellationToken) =>
+        CycleResult(await home.ResetCycleAsync(workoutGroupId, cancellationToken));
+
+    [HttpPost("workout-groups/{workoutGroupId:int}/cycle/next")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> AdvanceCycle(int workoutGroupId, CancellationToken cancellationToken) =>
+        CycleResult(await home.AdvanceCycleAsync(workoutGroupId, cancellationToken));
+
+    private IActionResult CycleResult(CycleResetStatus status) => status switch
     {
-        var result = await home.ResetCycleAsync(workoutGroupId, cancellationToken);
-        return result switch
-        {
-            CycleResetStatus.NotFound => Problem(
-                statusCode: StatusCodes.Status404NotFound, title: "Grupo de treino não encontrado."),
-            CycleResetStatus.Inactive => Problem(
-                statusCode: StatusCodes.Status409Conflict, title: "O grupo de treino está inativo."),
-            CycleResetStatus.Incomplete => Problem(
-                statusCode: StatusCodes.Status409Conflict, title: "Conclua todos os treinos ativos antes de reiniciar o ciclo."),
-            _ => NoContent()
-        };
-    }
+        CycleResetStatus.NotFound => Problem(
+            statusCode: StatusCodes.Status404NotFound, title: "Grupo de treino não encontrado."),
+        CycleResetStatus.Inactive => Problem(
+            statusCode: StatusCodes.Status409Conflict, title: "O grupo de treino está inativo."),
+        CycleResetStatus.InProgress => Problem(
+            statusCode: StatusCodes.Status409Conflict, title: "Finalize o treino em andamento antes de alterar o ciclo."),
+        CycleResetStatus.NothingCompleted => Problem(
+            statusCode: StatusCodes.Status409Conflict, title: "O ciclo já está no início."),
+        CycleResetStatus.Incomplete => Problem(
+            statusCode: StatusCodes.Status409Conflict, title: "Conclua todos os treinos ativos antes de iniciar o próximo ciclo."),
+        _ => NoContent()
+    };
 }

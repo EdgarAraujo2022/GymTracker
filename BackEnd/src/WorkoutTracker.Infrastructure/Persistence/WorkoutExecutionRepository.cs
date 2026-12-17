@@ -58,6 +58,8 @@ public sealed class WorkoutExecutionRepository(WorkoutTrackerDbContext db) : IWo
 
     public void Add(WorkoutExecution execution) => db.WorkoutExecutions.Add(execution);
 
+    public void Remove(WorkoutExecution execution) => db.WorkoutExecutions.Remove(execution);
+
     public Task<bool> OwnsWorkoutAsync(Guid userId, int workoutId, CancellationToken cancellationToken) =>
         db.Workouts.AnyAsync(item => item.Id == workoutId && item.WorkoutGroup.UserId == userId, cancellationToken);
 

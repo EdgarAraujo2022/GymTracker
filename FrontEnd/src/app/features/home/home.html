@@ -71,7 +71,21 @@
             </a>
           }
         </div>
-        @if (data.canRestart()) { <button type="button" class="restart" [disabled]="data.busy() || data.loading()" (click)="data.restartCycle()">Reiniciar ciclo de treino</button> }
+        @if (data.canRestart()) {
+          @if (restartConfirmation()) {
+            <div class="confirmation" role="alertdialog" aria-labelledby="restart-title" aria-describedby="restart-description">
+              <h4 id="restart-title">Resetar o ciclo?</h4>
+              <p id="restart-description">O grupo volta ao Ciclo 1, com todos os treinos pendentes. O histórico e o calendário são mantidos.</p>
+              @if (data.error(); as error) { <p class="confirmation-error">{{ error }}</p> }
+              <div class="confirmation-actions"><button type="button" [disabled]="data.busy()" (click)="restartConfirmation.set(false)">Cancelar</button><button type="button" class="danger" [disabled]="data.busy()" (click)="confirmRestart()">{{ data.busy() ? 'Resetando...' : 'Confirmar reset' }}</button></div>
+            </div>
+          } @else {
+            <div class="cycle-actions">
+              @if (data.canAdvance()) { <button type="button" class="restart" [disabled]="data.busy() || data.loading()" (click)="data.advanceCycle()">Iniciar próximo ciclo</button> }
+              <button type="button" class="restart" [disabled]="data.busy() || data.loading()" (click)="restartConfirmation.set(true)">Resetar ciclo</button>
+            </div>
+          }
+        }
       } @else if (!data.loading() && !data.error()) { <p class="empty">Nenhum treino disponível para este grupo.</p> }
     </section>
 
@@ -80,11 +94,22 @@
       <div class="calendar">
         <div class="calendar-header"><button type="button" (click)="changeMonth(-1)" aria-label="Mês anterior" title="Mês anterior">←</button><h4>{{ monthLabel() }}</h4><button type="button" (click)="changeMonth(1)" aria-label="Próximo mês" title="Próximo mês">→</button></div>
         <div class="calendar-grid weekdays">@for (weekday of weekdays; track weekday) { <span>{{ weekday }}</span> }</div>
-        <div class="calendar-grid days">@for (day of calendarDays(); track $index) { @if (day) { <button type="button" [class.has-workout]="day.hasWorkout" [class.has-cardio]="day.hasCardio" [class.today]="day.today" [class.selected]="selectedDate() === day.key" [attr.aria-label]="day.label + (day.hasWorkout ? ', com treino' : '') + (day.hasCardio ? ', com cardio' : '')" [attr.aria-pressed]="selectedDate() === day.key" (click)="selectedDate.set(day.key)"><span>{{ day.day }}</span></button> } @else { <span></span> } }</div>
+        <div class="calendar-grid days">@for (day of calendarDays(); track $index) { @if (day) { <button type="button" [class.has-workout]="day.hasWorkout" [class.has-cardio]="day.hasCardio" [class.today]="day.today" [class.selected]="selectedDate() === day.key" [attr.aria-label]="day.label + (day.hasWorkout ? ', com treino' : '') + (day.hasCardio ? ', com cardio' : '')" [attr.aria-pressed]="selectedDate() === day.key" (click)="selectDay(day.key)"><span>{{ day.day }}</span></button> } @else { <span></span> } }</div>
         <div class="calendar-legend"><span></span> Treino <span class="cardio-dot"></span> Cardio</div>
       </div>
       @if (selectedDate()) {
-        <div class="day-activities" aria-live="polite"><h4>Atividades do dia</h4>@for (activity of selectedActivities(); track (activity.type || 'Workout') + '-' + activity.executionId) { <p><a [routerLink]="[activity.type === 'Cardio' ? '/cardio' : '/execucao', activity.executionId]"><strong>{{ activity.type === 'Cardio' ? 'Cardio' : 'Treino' }}: {{ activity.workoutName }}</strong></a><span>{{ activity.completedAt | date:'HH:mm':'UTC' }} UTC</span></p> } @empty { <p>Nenhuma atividade registrada.</p> }</div>
+        <div class="day-activities" aria-live="polite"><h4>Atividades do dia</h4>@for (activity of selectedActivities(); track (activity.type || 'Workout') + '-' + activity.executionId) { <p><a [routerLink]="[activity.type === 'Cardio' ? '/cardio' : '/execucao', activity.executionId]"><strong>{{ activity.type === 'Cardio' ? 'Cardio' : 'Treino' }}: {{ activity.workoutName }}</strong></a><span class="activity-actions">{{ activity.completedAt | date:'HH:mm':'UTC' }} 
+            <button type="button" class="delete-activity" [attr.aria-label]="'Excluir ' + activity.workoutName + ' do histórico'" title="Excluir do histórico" [disabled]="data.busy()" (click)="pendingDeletion.set(activity)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>
+            </button></span></p>
+          @if (pendingDeletion() === activity) {
+            <div class="confirmation" role="alertdialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+              <h4 id="delete-title">Excluir este registro?</h4>
+              <p id="delete-description">@if (activity.type === 'Cardio') { O cardio será apagado do histórico e do calendário. } @else { O treino e suas séries serão apagados do histórico e do calendário. Se ele foi concluído no ciclo atual, voltará a ficar pendente, a menos que exista outra conclusão no ciclo. } Esta ação não pode ser desfeita.</p>
+              @if (data.error(); as error) { <p class="confirmation-error">{{ error }}</p> }
+              <div class="confirmation-actions"><button type="button" [disabled]="data.busy()" (click)="pendingDeletion.set(null)">Cancelar</button><button type="button" class="danger" [disabled]="data.busy()" (click)="confirmDeletion(activity)">{{ data.busy() ? 'Excluindo...' : 'Excluir registro' }}</button></div>
+            </div>
+          } } @empty { <p>Nenhuma atividade registrada.</p> }</div>
       }
     </section>
   </div>

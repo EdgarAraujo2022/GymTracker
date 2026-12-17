@@ -16,5 +16,6 @@ public interface IWorkoutExecutionRepository
     Task<IReadOnlyList<ExerciseHistoryResponse>> ListExerciseHistoryAsync(
         Guid userId, int exerciseId, CancellationToken cancellationToken);
     void Add(WorkoutExecutionEntity execution);
+    void Remove(WorkoutExecutionEntity execution);
     Task SaveAsync(CancellationToken cancellationToken);
 }

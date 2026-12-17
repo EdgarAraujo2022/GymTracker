@@ -51,6 +51,23 @@ describe('HomeDataService com API', () => {
     expect(data.activities()).toEqual(TEST_HOME.calendar);
   });
 
+  it('exclui treino e cardio pelos endpoints próprios e recarrega a Home', () => {
+    const reloaded = vi.fn();
+    data.deleteActivity(TEST_HOME.calendar[0], reloaded);
+    const workout = http.expectOne('/api/workout-executions/30');
+    expect(workout.request.method).toBe('DELETE');
+    expect(data.activities()).toEqual(TEST_HOME.calendar);
+    workout.flush(null);
+    expect(reloaded).toHaveBeenCalled();
+    TestBed.tick();
+    http.expectOne(request => request.url.startsWith('/api/home?')).flush({ ...TEST_HOME, calendar: [] });
+    expect(data.activities()).toEqual([]);
+
+    data.deleteActivity({ ...TEST_HOME.calendar[0], type: 'Cardio' });
+    http.expectOne('/api/cardio/history/30').flush({ title: 'Não encontrado.' }, { status: 404, statusText: 'Erro' });
+    expect(data.error()).toBe('Não encontrado.');
+  });
+
   it('limpa dados ao trocar a conta e não apresenta falha de consulta como lista vazia bem-sucedida', () => {
     user.set({ id: 'b', name: 'B', email: 'b@example.com' });
     expect(data.currentGroup()).toBeNull();

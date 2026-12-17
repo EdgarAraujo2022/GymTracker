@@ -117,12 +117,14 @@ Quando um treino estiver concluído, seu card também apresenta **Refazer treino
 
 ### 4.4. Reinício do ciclo de treino
 
-O botão **Reiniciar ciclo de treino** é disponibilizado quando todos os treinos ativos do grupo atual estiverem concluídos no ciclo e não houver execução em andamento naquele grupo. O reinício é manual.
+Há duas ações manuais, ambas indisponíveis enquanto houver execução em andamento no grupo:
 
-Ao reiniciar:
+- **Iniciar próximo ciclo:** aparece quando todos os treinos ativos foram concluídos no ciclo. O número aumenta, por exemplo, de Ciclo 1 para Ciclo 2.
+- **Resetar ciclo:** recomeça do zero, no Ciclo 1. Aparece quando ao menos um treino ativo foi concluído no ciclo ou quando o grupo já passou do Ciclo 1. Pede confirmação.
 
-- O número do ciclo do grupo aumenta, por exemplo, de Ciclo 1 para Ciclo 2.
-- Os treinos passam a pendentes no novo ciclo, sem excluir seus cadastros, exercícios ou prescrições.
+Nas duas ações:
+
+- Os treinos passam a pendentes, sem excluir seus cadastros, exercícios ou prescrições.
 - Execuções anteriores, séries, cargas, repetições e observações salvas permanecem no histórico.
 - As atividades concluídas continuam no calendário, nas datas originais; o calendário não é limitado ao ciclo atual.
 - Novas execuções recebem novos registros de séries, sem reaproveitar os resultados como séries realizadas no novo ciclo.
@@ -166,6 +168,14 @@ O acesso **Iniciar ou registrar cardio** fica no cabeçalho da Home, inclusive a
 
 O cronômetro continua ao sair da tela, pode ser pausado e retomado e fica salvo no servidor. Existe no máximo um cardio em andamento por usuário. É possível descartá-lo mediante confirmação, sem adicioná-lo ao calendário. Só a finalização adiciona a atividade ao calendário; o registro manual usa o instante atual do servidor. O cardio não altera o ciclo de treinos. Nome e imagem são preservados na execução para consulta posterior.
 
+#### Exclusão de registros
+
+Ao selecionar um dia, cada atividade apresenta uma lixeira. A exclusão pede confirmação, é definitiva e remove a atividade do histórico e do calendário; em treinos, remove também as séries registradas.
+
+- O treino concluído no ciclo atual volta a ficar pendente. Se houver outra conclusão do mesmo treino no ciclo, ele continua concluído, com a data da conclusão restante.
+- Excluir um registro de ciclo anterior não altera o ciclo atual. Excluir cardio não altera treinos.
+- Somente atividades finalizadas podem ser excluídas por essa ação.
+
 ### 5.4. Evolução de peso e medidas
 
 Abaixo dos treinos e do calendário, em toda a largura da página, o painel apresenta o gráfico da medida selecionada e um resumo das demais, em abas de peso e medidas e de composição corporal. A segunda permite comparar dois exames de bioimpedância. As regras estão em [Peso e Medidas Corporais](medidasCorporais.md).
@@ -205,6 +215,8 @@ Ao finalizar um treino, a Home mostra no topo um resumo com a [estimativa de cal
 - [x] Visualizar o calendário mensal.
 - [x] Identificar os dias com atividades registradas.
 - [x] Navegar entre os meses.
+- [x] Excluir um registro do histórico mediante confirmação, devolvendo o treino a pendente.
+- [x] Resetar o ciclo antes de concluir todos os treinos, mediante confirmação.
 - [x] Manter o histórico de atividades ao trocar o Grupo de Treino.
 - [x] Visualizar a evolução do peso, das medidas e da composição corporal abaixo dos treinos e do calendário.
 - [x] Exibir corretamente a interface em computadores, tablets e celulares.
@@ -252,7 +264,7 @@ Os cards de treino abrem os detalhes ou retomam uma execução ativa pelo seu ID
 ## 9. Decisões discutidas e pontos de evolução
 
 - Quando o usuário concluir os dez treinos do grupo, a sequência deverá reiniciar automaticamente no Treino A ou aguardar uma ação do usuário?
-Resposta: O reinício é manual, pelo botão **Reiniciar ciclo de treino**, conforme a seção 4.4. Inicia um novo ciclo, preservando cadastros, execuções, histórico e calendário.
+Resposta: O reinício é manual, por **Iniciar próximo ciclo** ou **Resetar ciclo**, conforme a seção 4.4, preservando cadastros, execuções, histórico e calendário.
 - Um treino poderá ser realizado mais de uma vez no mesmo dia?
 Resposta: Pode sim
 - Se o usuário trocar de Grupo de Treino e voltar para um anterior, deverá continuar de onde parou?
@@ -266,7 +278,8 @@ Resposta: Sim, pode destacar com as cores
 
 - `GET /api/home?month={m}&year={a}` retorna o grupo atual do usuário autenticado, até cinco treinos ativos e as execuções de treino e cardio finalizadas no mês, identificadas por tipo.
 - A situação concluída dos treinos considera somente execuções finalizadas no ciclo atual do grupo; a resposta também informa eventual execução em andamento para permitir retomada. O calendário mantém o histórico independentemente do grupo atual.
-- `POST /api/home/workout-groups/{id}/cycle/reset` inicia um novo ciclo sem excluir execuções anteriores. A API só permite reiniciar quando todos os treinos ativos do grupo foram concluídos e não existe execução em andamento.
+- `POST /api/home/workout-groups/{id}/cycle/next` avança o ciclo quando todos os treinos ativos foram concluídos. `POST /api/home/workout-groups/{id}/cycle/reset` volta ao Ciclo 1 e retira as execuções anteriores da contagem de ciclos (ciclo `0`), sem excluí-las. Nenhuma das ações é permitida com execução em andamento.
+- `DELETE /api/workout-executions/{id}` e `DELETE /api/cardio/history/{id}` excluem definitivamente registros concluídos do próprio usuário.
 - O calendário retorna horários em `DateTimeOffset` UTC e filtra os limites do mês em UTC. A conversão para a data local do navegador e a definição de fuso por usuário permanecem pendentes.
 - A sequência retorna o ponto concluído mais recente e os próximos treinos, limitada a cinco itens. Treinos inativos não entram no quadro.
 - Nome, descrição, ordem e contagem de exercícios refletem o cadastro vigente; associações removidas logicamente não entram na contagem. Editar o treino não reinicia sua conclusão no ciclo. Inativar remove o card, mas mantém execuções ativas acessíveis pelo ID e preserva o calendário; reativar restaura o estado do ciclo.

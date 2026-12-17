@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { HomeActivity } from '../../data-access/models/workout-api.model';
 import { FinishedWorkout } from '../execucao-treino/finished-workout';
 import { EstimativaCalorias } from '../medidas/estimativa-calorias';
 import { EvolucaoCorporal } from '../medidas/evolucao-corporal';
@@ -27,6 +28,8 @@ export class Home {
   readonly availableGroups = computed(() => this.data.groups().filter(group => group.id !== this.data.currentGroup()?.id));
   readonly month = signal(new Date(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
   readonly selectedDate = signal<string | null>(null);
+  readonly pendingDeletion = signal<HomeActivity | null>(null);
+  readonly restartConfirmation = signal(false);
   readonly weekdays = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
   readonly monthLabel = computed(() => new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(this.month()).replace(/^./, letter => letter.toLocaleUpperCase('pt-BR')));
   readonly calendarDays = computed(() => {
@@ -62,13 +65,32 @@ export class Home {
     this.groupSelection.reset();
   }
 
+  selectDay(key: string): void {
+    this.selectedDate.set(key);
+    this.pendingDeletion.set(null);
+  }
+
+  confirmDeletion(activity: HomeActivity): void {
+    this.data.deleteActivity(activity, () => {
+      this.pendingDeletion.set(null);
+      if (activity.type !== 'Cardio') this.finishedWorkout.set(null);
+    });
+  }
+
+  confirmRestart(): void {
+    this.data.restartCycle(() => this.restartConfirmation.set(false));
+  }
+
   applyGroupSelection(): void {
     const groupId = this.groupSelection.value;
     if (groupId === null || this.data.busy() || this.data.loading() || this.data.groupsLoading() || this.data.groupsError()) {
       this.groupSelection.markAsTouched();
       return;
     }
-    this.data.selectGroup(groupId, () => this.cancelGroupSelection());
+    this.data.selectGroup(groupId, () => {
+      this.cancelGroupSelection();
+      this.restartConfirmation.set(false);
+    });
   }
 
   changeMonth(offset: number): void {
@@ -76,5 +98,6 @@ export class Home {
     this.month.set(new Date(month.getFullYear(), month.getMonth() + offset, 1));
     this.data.loadMonth(this.month());
     this.selectedDate.set(null);
+    this.pendingDeletion.set(null);
   }
 }

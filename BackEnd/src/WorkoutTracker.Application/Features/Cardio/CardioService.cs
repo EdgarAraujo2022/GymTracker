@@ -41,6 +41,7 @@ public interface ICardioUseCases
     Task<CardioResult> ResumeAsync(int id, CancellationToken cancellationToken);
     Task<CardioResult> FinishAsync(int id, decimal? distanceKm, string? observation, CancellationToken cancellationToken);
     Task<CardioStatus> DiscardAsync(int id, CancellationToken cancellationToken);
+    Task<CardioStatus> DeleteCompletedAsync(int id, CancellationToken cancellationToken);
 }
 
 public sealed class CardioService(ICardioRepository repository, IBodyMeasurementRepository measurements, ICurrentUser currentUser, IClock clock) : ICardioUseCases
@@ -101,10 +102,17 @@ public sealed class CardioService(ICardioRepository repository, IBodyMeasurement
             execution => execution.Complete(clock.UtcNow, distanceKm, observation), cancellationToken);
 
     public Task<CardioStatus> DiscardAsync(int id, CancellationToken cancellationToken) =>
+        RemoveAsync(id, completed: false, cancellationToken);
+
+    /// <summary>Exclui definitivamente uma atividade concluída do histórico.</summary>
+    public Task<CardioStatus> DeleteCompletedAsync(int id, CancellationToken cancellationToken) =>
+        RemoveAsync(id, completed: true, cancellationToken);
+
+    private Task<CardioStatus> RemoveAsync(int id, bool completed, CancellationToken cancellationToken) =>
         repository.WithExecutionLockAsync(UserId, id, async execution =>
         {
             if (execution is null) return CardioStatus.NotFound;
-            if (execution.FinishedAt is not null) return CardioStatus.InvalidState;
+            if (execution.FinishedAt is not null != completed) return CardioStatus.InvalidState;
             repository.Remove(execution);
             await repository.SaveAsync(cancellationToken);
             return CardioStatus.Success;

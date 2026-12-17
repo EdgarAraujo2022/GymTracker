@@ -198,7 +198,7 @@ A observação deverá ficar associada ao registro correspondente.
 - Cada série salva com sucesso já é persistida no banco, com carga, repetições, horário e observação. Não é necessário finalizar o treino para gravar esses dados.
 - Sair da tela ou recarregar não apaga as séries salvas. A execução permanece em andamento e pode ser retomada após autenticação.
 - Campos apenas preenchidos, sem clicar em **Salvar série**, e séries extras ainda em rascunho não são registros persistidos.
-- Uma série salva pode ser editada ou excluída enquanto a execução estiver em andamento. A exclusão pede confirmação, é definitiva e não renumera as demais: a série planejada volta a ficar pendente. O progresso é recalculado e o descanso passa a considerar a última série restante. Após a finalização, os registros são somente leitura.
+- Uma série salva pode ser editada ou excluída enquanto a execução estiver em andamento. A exclusão pede confirmação, é definitiva e não renumera as demais: a série planejada volta a ficar pendente. O progresso é recalculado e o descanso passa a considerar a última série restante. Após a finalização, as séries são somente leitura; o treino inteiro pode ser excluído do histórico pelo [calendário da Home](homeTreino.md#exclusão-de-registros).
 - Enquanto a execução estiver em andamento, suas séries ficam na própria execução e não entram na consulta de histórico de resultados anteriores.
 - Ao confirmar **Finalizar Treino**, a execução passa a concluída: suas séries salvas ficam disponíveis no histórico, e a conclusão alimenta a Home e o calendário.
 - Após finalizar, a Home mostra a [estimativa de calorias](estimativaCalorias.md) do treino, também disponível ao consultar a execução concluída.

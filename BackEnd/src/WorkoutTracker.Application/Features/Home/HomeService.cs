@@ -54,9 +54,10 @@ public sealed record HomeResponse(
     CurrentWorkoutGroupResponse? CurrentWorkoutGroup,
     IReadOnlyList<HomeWorkoutItem> WorkoutSequence,
     IReadOnlyList<HomeCalendarItem> Calendar,
-    bool CanResetCycle);
+    bool CanResetCycle,
+    bool CanAdvanceCycle);
 
-public enum CycleResetStatus { Reset, NotFound, Inactive, Incomplete }
+public enum CycleResetStatus { Reset, NotFound, Inactive, InProgress, NothingCompleted, Incomplete, Advanced }
 
 public interface IHomeRepository
 {
@@ -69,6 +70,8 @@ public interface IHomeRepository
     Task<T> WithGroupLockAsync<T>(
         Guid userId, int workoutGroupId, Func<WorkoutGroup?, Task<T>> action, CancellationToken cancellationToken);
     Task<bool> HasActiveExecutionAsync(int workoutGroupId, CancellationToken cancellationToken);
+    /// <summary>Retira as execuções do grupo da contagem de ciclos, preservando o histórico.</summary>
+    Task DetachExecutionsFromCyclesAsync(int workoutGroupId, CancellationToken cancellationToken);
     Task SaveAsync(CancellationToken cancellationToken);
 }
 
@@ -76,6 +79,7 @@ public interface IHomeUseCases
 {
     Task<HomeResponse> GetAsync(int month, int year, CancellationToken cancellationToken);
     Task<CycleResetStatus> ResetCycleAsync(int workoutGroupId, CancellationToken cancellationToken);
+    Task<CycleResetStatus> AdvanceCycleAsync(int workoutGroupId, CancellationToken cancellationToken);
 }
 
 public sealed class HomeService(
@@ -147,10 +151,34 @@ public sealed class HomeService(
             ? null
             : new CurrentWorkoutGroupResponse(
                 group.Id, group.Name, group.Description, workouts.Count, group.CurrentCycleNumber);
-        return new HomeResponse(groupResponse, sequence, calendar, allComplete && !hasActiveExecution);
+        var canResetCycle = !hasActiveExecution
+            && (group?.CurrentCycleNumber > 1 || cards.Any(item => item.IsCompleted));
+        return new HomeResponse(groupResponse, sequence, calendar, canResetCycle, allComplete && !hasActiveExecution);
     }
 
-    public Task<CycleResetStatus> ResetCycleAsync(int workoutGroupId, CancellationToken cancellationToken)
+    public Task<CycleResetStatus> ResetCycleAsync(int workoutGroupId, CancellationToken cancellationToken) =>
+        ChangeCycleAsync(workoutGroupId, async (group, workouts, completedIds) =>
+        {
+            if (group.CurrentCycleNumber == 1 && !workouts.Any(item => completedIds.Contains(item.Id)))
+                return CycleResetStatus.NothingCompleted;
+            await repository.DetachExecutionsFromCyclesAsync(group.Id, cancellationToken);
+            group.ResetCycle();
+            return CycleResetStatus.Reset;
+        }, cancellationToken);
+
+    public Task<CycleResetStatus> AdvanceCycleAsync(int workoutGroupId, CancellationToken cancellationToken) =>
+        ChangeCycleAsync(workoutGroupId, (group, workouts, completedIds) =>
+        {
+            if (workouts.Count == 0 || workouts.Any(item => !completedIds.Contains(item.Id)))
+                return Task.FromResult(CycleResetStatus.Incomplete);
+            group.AdvanceCycle();
+            return Task.FromResult(CycleResetStatus.Advanced);
+        }, cancellationToken);
+
+    private Task<CycleResetStatus> ChangeCycleAsync(
+        int workoutGroupId,
+        Func<WorkoutGroup, IReadOnlyList<HomeWorkoutData>, HashSet<int>, Task<CycleResetStatus>> change,
+        CancellationToken cancellationToken)
     {
         var userId = UserId;
         return repository.WithGroupLockAsync(userId, workoutGroupId, async group =>
@@ -158,7 +186,7 @@ public sealed class HomeService(
             if (group is null) return CycleResetStatus.NotFound;
             if (!group.IsActive) return CycleResetStatus.Inactive;
             if (await repository.HasActiveExecutionAsync(group.Id, cancellationToken))
-                return CycleResetStatus.Incomplete;
+                return CycleResetStatus.InProgress;
 
             var workouts = await repository.ListActiveWorkoutsAsync(group.Id, cancellationToken);
             var executions = await repository.ListCycleCompletionsAsync(
@@ -167,12 +195,9 @@ public sealed class HomeService(
                 .Where(item => item.Status == WorkoutExecutionStatus.Completed)
                 .Select(item => item.WorkoutId)
                 .ToHashSet();
-            if (workouts.Count == 0 || workouts.Any(item => !completedIds.Contains(item.Id)))
-                return CycleResetStatus.Incomplete;
-
-            group.ResetCycle();
+            var status = await change(group, workouts, completedIds);
             await repository.SaveAsync(cancellationToken);
-            return CycleResetStatus.Reset;
+            return status;
         }, cancellationToken);
     }
 }

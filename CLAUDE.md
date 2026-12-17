@@ -62,7 +62,9 @@ Os testes de Infrastructure e parte dos de API usam Testcontainers e precisam de
 - Grupos musculares e exercícios podem ser **padrão** (compartilhados, sem edição pelo usuário) ou pessoais.
 - Iniciar um treino cria um **snapshot**: editar o cadastro não altera execuções nem histórico.
 - Só **Começar Treino** inicia e só **Finalizar Treino** conclui. Cada série é persistida ao salvar, mas só entra no histórico após a finalização.
-- Cadastros são inativados, não excluídos fisicamente. Reiniciar o ciclo não apaga histórico nem calendário.
+- Cadastros são inativados, não excluídos fisicamente.
+- O usuário pode excluir do histórico, em definitivo, treinos e cardios **finalizados**. Sem outra conclusão no ciclo atual, o treino volta a pendente.
+- **Iniciar próximo ciclo** soma 1 e exige todos os treinos ativos concluídos. **Resetar ciclo** volta ao Ciclo 1 e marca as execuções anteriores do grupo com `CycleNumber = 0` (fora da contagem). Nenhum dos dois apaga histórico ou calendário, nem é permitido com treino em andamento.
 
 ## Documentação por assunto
 

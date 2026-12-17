@@ -50,6 +50,7 @@ public sealed record ActiveExecutionResult(bool WorkoutFound, WorkoutExecutionRe
 public enum StartExecutionStatus { Started, NotFound, InactiveWorkout, EmptyWorkout, AlreadyInProgress }
 public sealed record StartExecutionResult(StartExecutionStatus Status, WorkoutExecutionResponse? Execution);
 public enum ExecutionMutationStatus { Updated, NotFound, Completed }
+public enum ExecutionDeletionStatus { Deleted, NotFound, InProgress }
 public sealed record ExecutionMutationResult(ExecutionMutationStatus Status, WorkoutExecutionResponse? Execution);
 
 public interface IWorkoutExecutionUseCases
@@ -69,6 +70,7 @@ public interface IWorkoutExecutionUseCases
     Task<ExecutionMutationResult> RemoveSetAsync(
         int executionId, int executionExerciseId, int number, CancellationToken cancellationToken);
     Task<ExecutionMutationResult> FinishAsync(int executionId, CancellationToken cancellationToken);
+    Task<ExecutionDeletionStatus> DeleteAsync(int executionId, CancellationToken cancellationToken);
 }
 
 public sealed class WorkoutExecutionService(
@@ -179,6 +181,17 @@ public sealed class WorkoutExecutionService(
             return new ExecutionMutationResult(ExecutionMutationStatus.Updated, await MapAsync(execution, cancellationToken));
         }, cancellationToken);
     }
+
+    /// <summary>Exclui definitivamente uma execução concluída e suas séries.</summary>
+    public Task<ExecutionDeletionStatus> DeleteAsync(int executionId, CancellationToken cancellationToken) =>
+        repository.WithExecutionLockAsync(UserId, executionId, async execution =>
+        {
+            if (execution is null) return ExecutionDeletionStatus.NotFound;
+            if (execution.Status != WorkoutExecutionStatus.Completed) return ExecutionDeletionStatus.InProgress;
+            repository.Remove(execution);
+            await repository.SaveAsync(cancellationToken);
+            return ExecutionDeletionStatus.Deleted;
+        }, cancellationToken);
 
     /// <summary>Inclui a estimativa de calorias, disponível somente em execuções concluídas.</summary>
     private async Task<WorkoutExecutionResponse> MapAsync(WorkoutExecutionEntity execution, CancellationToken cancellationToken)

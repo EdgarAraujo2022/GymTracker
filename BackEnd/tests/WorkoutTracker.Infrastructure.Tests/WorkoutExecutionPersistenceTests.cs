@@ -187,7 +187,10 @@ public sealed class WorkoutExecutionPersistenceTests
             var activeHome = await home.GetAsync(12, 2026, CancellationToken.None);
             Assert.True(Assert.Single(activeHome.WorkoutSequence).IsInProgress);
             Assert.False(activeHome.CanResetCycle);
+            Assert.Equal(CycleResetStatus.InProgress, await home.ResetCycleAsync(groupId, CancellationToken.None));
             var service = ExecutionService(context, userA, clock);
+            Assert.Equal(ExecutionDeletionStatus.InProgress,
+                await service.DeleteAsync(repeatedExecution.Execution!.Id, CancellationToken.None));
             Assert.Equal(ExecutionMutationStatus.Updated,
                 (await service.FinishAsync(repeatedExecution.Execution!.Id, CancellationToken.None)).Status);
         }
@@ -227,11 +230,34 @@ public sealed class WorkoutExecutionPersistenceTests
             Assert.Null(otherUserResponse.CurrentWorkoutGroup);
             Assert.Empty(otherUserResponse.Calendar);
 
+            Assert.Equal(CycleResetStatus.Advanced, await home.AdvanceCycleAsync(groupId, CancellationToken.None));
+            Assert.Equal(2, (await home.GetAsync(12, 2026, CancellationToken.None)).CurrentWorkoutGroup!.CycleNumber);
             Assert.Equal(CycleResetStatus.Reset, await home.ResetCycleAsync(groupId, CancellationToken.None));
             var reset = await home.GetAsync(12, 2026, CancellationToken.None);
-            Assert.Equal(2, reset.CurrentWorkoutGroup!.CycleNumber);
+            Assert.Equal(1, reset.CurrentWorkoutGroup!.CycleNumber);
             Assert.False(Assert.Single(reset.WorkoutSequence).IsCompleted);
             Assert.Equal(2, reset.Calendar.Count);
+            Assert.Equal(CycleResetStatus.NothingCompleted, await home.ResetCycleAsync(groupId, CancellationToken.None));
+        }
+
+        var third = (await StartAsync(userA)).Execution!;
+        await using (var context = new WorkoutTrackerDbContext(options))
+            await ExecutionService(context, userA, clock).FinishAsync(third.Id, CancellationToken.None);
+        await using (var context = new WorkoutTrackerDbContext(options))
+        {
+            var home = new HomeService(new HomeRepository(context), new CurrentUser(userA));
+            Assert.True(Assert.Single((await home.GetAsync(12, 2026, CancellationToken.None)).WorkoutSequence).IsCompleted);
+            Assert.Equal(ExecutionDeletionStatus.NotFound,
+                await ExecutionService(context, userB, clock).DeleteAsync(third.Id, CancellationToken.None));
+            Assert.Equal(ExecutionDeletionStatus.Deleted,
+                await ExecutionService(context, userA, clock).DeleteAsync(third.Id, CancellationToken.None));
+            Assert.Equal(ExecutionDeletionStatus.Deleted,
+                await ExecutionService(context, userA, clock).DeleteAsync(started.Id, CancellationToken.None));
+            var afterDeletion = await home.GetAsync(12, 2026, CancellationToken.None);
+            Assert.False(Assert.Single(afterDeletion.WorkoutSequence).IsCompleted);
+            Assert.Equal(repeatedExecution.Execution!.Id, Assert.Single(afterDeletion.Calendar).ExecutionId);
+            Assert.False(await context.WorkoutExecutionSets.AnyAsync(
+                item => item.WorkoutExecutionExercise.WorkoutExecutionId == started.Id));
         }
     }
 

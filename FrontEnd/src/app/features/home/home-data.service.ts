@@ -4,7 +4,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { filter, finalize, Observable, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { apiErrorMessage } from '../../data-access/api-error-message';
-import { HomeResponse } from '../../data-access/models/workout-api.model';
+import { HomeActivity, HomeResponse } from '../../data-access/models/workout-api.model';
 import { GruposTreinoDataService } from '../grupos-treino/grupos-treino-data.service';
 
 @Injectable({ providedIn: 'root' })
@@ -28,6 +28,7 @@ export class HomeDataService {
   readonly visibleWorkouts = computed(() => this.owned()?.workoutSequence ?? []);
   readonly activities = computed(() => this.owned()?.calendar ?? []);
   readonly canRestart = computed(() => this.owned()?.canResetCycle ?? false);
+  readonly canAdvance = computed(() => this.owned()?.canAdvanceCycle ?? false);
 
   constructor() {
     const owner = computed(() => this.auth.user()?.id);
@@ -60,9 +61,17 @@ export class HomeDataService {
   loadMonth(month: Date): void { this.month.set(month); }
   reload(): void { this.version.update(value => value + 1); this.groupData.reload(); }
   selectGroup(groupId: number, onSuccess?: () => void): void { this.mutate(this.groupData.selectGroup(groupId), onSuccess); }
-  restartCycle(): void {
+  restartCycle(onSuccess?: () => void): void {
     const group = this.currentGroup();
-    if (group && this.canRestart()) this.mutate(this.http.post(`/api/home/workout-groups/${group.id}/cycle/reset`, {}));
+    if (group && this.canRestart()) this.mutate(this.http.post(`/api/home/workout-groups/${group.id}/cycle/reset`, {}), onSuccess);
+  }
+  advanceCycle(): void {
+    const group = this.currentGroup();
+    if (group && this.canAdvance()) this.mutate(this.http.post(`/api/home/workout-groups/${group.id}/cycle/next`, {}));
+  }
+  deleteActivity(activity: HomeActivity, onSuccess?: () => void): void {
+    const url = activity.type === 'Cardio' ? '/api/cardio/history' : '/api/workout-executions';
+    this.mutate(this.http.delete(`${url}/${activity.executionId}`), onSuccess);
   }
 
   private mutate(request: Observable<unknown>, onSuccess?: () => void): void {

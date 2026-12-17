@@ -106,16 +106,22 @@ public sealed class CardioController(ICardioUseCases cardio) : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Discard(int id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Discard(int id, CancellationToken cancellationToken) =>
+        Removal(await cardio.DiscardAsync(id, cancellationToken));
+
+    [HttpDelete("history/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DeleteCompleted(int id, CancellationToken cancellationToken) =>
+        Removal(await cardio.DeleteCompletedAsync(id, cancellationToken));
+
+    private IActionResult Removal(CardioStatus status) => status switch
     {
-        var status = await cardio.DiscardAsync(id, cancellationToken);
-        return status switch
-        {
-            CardioStatus.Success => NoContent(),
-            CardioStatus.NotFound => Missing(),
-            _ => ConflictState()
-        };
-    }
+        CardioStatus.Success => NoContent(),
+        CardioStatus.NotFound => Missing(),
+        _ => ConflictState()
+    };
 
     private IActionResult Created(CardioResult result) => result.Status switch
     {

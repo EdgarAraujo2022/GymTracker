@@ -84,6 +84,12 @@ public sealed class HomeRepository(WorkoutTrackerDbContext db) : IHomeRepository
                 && execution.Status == WorkoutExecutionStatus.InProgress,
             cancellationToken);
 
+    // Os ciclos começam em 1; o ciclo 0 identifica execuções anteriores a um reset.
+    public async Task DetachExecutionsFromCyclesAsync(int workoutGroupId, CancellationToken cancellationToken) =>
+        await db.WorkoutExecutions
+            .Where(execution => execution.Workout.WorkoutGroupId == workoutGroupId && execution.CycleNumber != 0)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(execution => execution.CycleNumber, 0), cancellationToken);
+
     public async Task SaveAsync(CancellationToken cancellationToken) =>
         await db.SaveChangesAsync(cancellationToken);
 }

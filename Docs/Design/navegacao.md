@@ -101,7 +101,8 @@ Detalhamento: [Autenticação](../Funcionalidades/autenticacao.md).
 - Permite iniciar, registrar ou retomar cardio pela ação no cabeçalho; o calendário abre os detalhes de cardio ou treino conforme o tipo.
 - Sem execução ativa, o card abre os detalhes do treino; com execução em andamento, permite retomá-la diretamente pelo ID.
 - Um treino concluído apresenta **Refazer treino** no card. A ação abre os detalhes com **Refazer Treino**, iniciando uma nova execução sem apagar a anterior ou seu histórico.
-- **Reiniciar ciclo de treino** inicia um novo ciclo sem apagar execuções, séries ou atividades do calendário; a disponibilidade segue as regras da Home.
+- Ao selecionar um dia do calendário, a lixeira de cada atividade permite excluir o registro, mediante confirmação.
+- **Iniciar próximo ciclo** avança a contagem após a conclusão de todos os treinos; **Resetar ciclo** pede confirmação e volta ao Ciclo 1. Nenhuma das ações apaga execuções, séries ou atividades do calendário; a disponibilidade segue as regras da Home.
 
 Detalhamento: [Home Treino](../Funcionalidades/homeTreino.md).
 

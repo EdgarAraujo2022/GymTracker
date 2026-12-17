@@ -51,6 +51,7 @@ app-evolucao-corporal { margin-top: 36px; }
 .status { color: #ad5146; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .status-completed { color: #087153; }
 .status-in-progress { color: #83551d; }
+.cycle-actions { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .restart { margin-top: 18px; padding: 10px 14px; border: 1px solid #056d5e; border-radius: 4px; background: transparent; color: #056d5e; font-weight: 700; font-size: 13px; }
 .empty { margin-top: 20px; color: #61736e; font-size: 14px; }
 .calendar { margin-top: 20px; padding: 18px; border: 1px solid #dce5df; border-radius: 6px; background: #fff; }
@@ -72,6 +73,17 @@ app-evolucao-corporal { margin-top: 36px; }
 .day-activities { padding-top: 18px; }
 .day-activities h4 { font-size: 15px; }
 .day-activities p { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #dce5de; color: #61736e; font-size: 13px; }
+.day-activities .activity-actions { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
+.delete-activity { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -12px -8px -12px 0; border: 0; border-radius: 4px; background: transparent; color: #ac4133; }
+.delete-activity svg { width: 18px; height: 18px; }
+.delete-activity:hover:not(:disabled) { background: #fff8f6; }
+.confirmation { display: grid; gap: 10px; margin-top: 14px; padding: 16px; border: 1px solid #e8c5bf; border-left: 3px solid #ac4133; border-radius: 4px; background: #fff8f6; }
+.confirmation h4 { font-size: 15px; }
+.confirmation p { display: block; padding: 0; border: 0; color: #61736e; font-size: 13px; }
+.confirmation .confirmation-error { color: #ac4133; }
+.confirmation-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.confirmation-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #ccd7d2; border-radius: 4px; background: #fff; color: #42584f; font: 700 13px 'DM Sans', sans-serif; }
+.confirmation-actions .danger { border-color: #ac4133; background: #ac4133; color: #fff; }
 .day-activities strong { color: #1b2b29; }
 button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #056d5e; outline-offset: 2px; }
 @media (max-width: 800px) { .content-grid { grid-template-columns: 1fr; gap: 36px; } }

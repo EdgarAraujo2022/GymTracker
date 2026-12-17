@@ -53,6 +53,9 @@ public sealed class CardioEndpointTests
         var now = DateTimeOffset.UtcNow;
         var home = await a.GetFromJsonAsync<HomeResponse>($"/api/home?month={now.Month}&year={now.Year}");
         Assert.Contains(home!.Calendar, item => item.Type == "Cardio" && item.ExecutionId == result.Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await b.DeleteAsync($"/api/cardio/history/{result.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await a.DeleteAsync($"/api/cardio/history/{result.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await a.GetAsync($"/api/cardio/{result.Id}")).StatusCode);
     }
 
     private static AuthenticationHeaderValue Token(ITokenIssuer issuer, Guid userId)

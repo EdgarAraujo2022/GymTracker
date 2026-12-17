@@ -21,4 +21,5 @@ export const TEST_HOME: HomeResponse = {
     isCompleted: true, latestCompletion: '2026-12-02T10:00:00Z', isInProgress: true, activeExecutionId: 31 }],
   calendar: [{ executionId: 30, workoutName: 'Treino anterior', completedAt: '2026-12-01T00:30:00Z' }],
   canResetCycle: false,
+  canAdvanceCycle: false,
 };

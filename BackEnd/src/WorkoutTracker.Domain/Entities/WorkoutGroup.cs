@@ -52,10 +52,18 @@ public sealed class WorkoutGroup
 
     public void ClearSelection() => IsCurrent = false;
 
+    /// <summary>Volta a contagem ao primeiro ciclo.</summary>
     public void ResetCycle()
     {
         if (!IsActive)
             throw new InvalidOperationException("Um grupo inativo não pode reiniciar o ciclo.");
+        CurrentCycleNumber = 1;
+    }
+
+    public void AdvanceCycle()
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("Um grupo inativo não pode avançar o ciclo.");
         CurrentCycleNumber = checked(CurrentCycleNumber + 1);
     }
 }
